@@ -24,6 +24,7 @@
 // returns to the page the player came from (features/back-navigation.md §3).
 // Every view remains a shareable link and BackButton restores it.
 
+import { usePresence, MOTION_MS } from '@/lib/motion'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -123,7 +124,7 @@ export function TeamFilterShell({ state, options, matches, children, canUseCapta
         {children}
       </div>
 
-      {sheetOpen && <FilterSheet onClose={() => { setSheetOpen(false); reset() }}>{panel}</FilterSheet>}
+      <FilterSheet open={sheetOpen} onClose={() => { setSheetOpen(false); reset() }}>{panel}</FilterSheet>
     </div>
   )
 }
@@ -331,20 +332,27 @@ function FilterControl({ k, draft, setDraft, options }: { k: FilterKey; draft: T
 
 // ── Mobile bottom sheet ───────────────────────────────────────────────────
 
-function FilterSheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+function FilterSheet({ open, children, onClose }: { open: boolean; children: ReactNode; onClose: () => void }) {
+  // Stays mounted briefly after close so it can slide out (ui-theme.md "Motion").
+  const { mounted, closing } = usePresence(open, MOTION_MS.base)
+  return mounted ? <FilterSheetBody closing={closing} onClose={onClose}>{children}</FilterSheetBody> : null
+}
+
+function FilterSheetBody({ children, onClose, closing }: { children: ReactNode; onClose: () => void; closing: boolean }) {
   useEffect(() => {
+    if (closing) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
-  }, [onClose])
+  }, [onClose, closing])
 
   return (
     <>
-      <div onClick={onClose} className="md:hidden fixed inset-0 z-[55] bg-black/50" />
+      <div onClick={onClose} className={`md:hidden fixed inset-0 z-[55] bg-black/50 ${closing ? 'animate-fade-out pointer-events-none' : 'animate-fade-in'}`} />
       <div role="dialog" aria-modal="true" aria-label="Filters"
-        className="md:hidden fixed inset-x-0 bottom-0 z-[60] rounded-t-2xl shadow-2xl max-h-[85vh] flex flex-col bg-[var(--stats-card-bg)] dark:bg-ink-2 border-t border-x border-[var(--stats-card-border)] dark:border-ink-5 pb-[env(safe-area-inset-bottom)]">
+        className={`md:hidden fixed inset-x-0 bottom-0 z-[60] rounded-t-2xl shadow-2xl max-h-[85vh] flex flex-col bg-[var(--stats-card-bg)] dark:bg-ink-2 border-t border-x border-[var(--stats-card-border)] dark:border-ink-5 pb-[env(safe-area-inset-bottom)] ${closing ? 'animate-sheet-down pointer-events-none' : 'animate-sheet-up'}`}>
         <div className="w-9 h-1 rounded-full mx-auto mt-2.5 mb-1 flex-none bg-[var(--stats-card-border)] dark:bg-ink-5" />
         <div className="flex items-center justify-between px-5 py-2 flex-none">
           <span className="font-rajdhani text-xs font-bold tracking-[3px] uppercase text-[var(--stats-text)] dark:text-parchment">Filters</span>

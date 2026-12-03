@@ -8,6 +8,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { usePresence, MOTION_MS } from '@/lib/motion'
 
 interface DialogProps {
   open: boolean
@@ -19,6 +20,10 @@ interface DialogProps {
 }
 
 export function Dialog({ open, onClose, title, children, actions, closeOnOverlayClick = true }: DialogProps) {
+  // Stays mounted briefly after close so the exit animation can play
+  // (ui-theme.md "Motion").
+  const { mounted, closing } = usePresence(open, MOTION_MS.fast)
+
   useEffect(() => {
     if (!open) return
     function onKeyDown(e: KeyboardEvent) {
@@ -33,21 +38,21 @@ export function Dialog({ open, onClose, title, children, actions, closeOnOverlay
     }
   }, [open, onClose])
 
-  if (!open) return null
+  if (!mounted) return null
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center px-4 py-8"
+      className={`fixed inset-0 z-[60] flex items-center justify-center px-4 py-8 ${closing ? 'pointer-events-none' : ''}`}
       onMouseDown={e => {
         if (closeOnOverlayClick && e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+      <div className={`absolute inset-0 bg-black/60 backdrop-blur-sm ${closing ? 'animate-fade-out' : 'animate-fade-in'}`} />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? 'dialog-title' : undefined}
-        className="relative bg-white dark:bg-ink-2 border border-gold-dim rounded-lg shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto"
+        className={`relative bg-white dark:bg-ink-2 border border-gold-dim rounded-lg shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto ${closing ? 'animate-dialog-out' : 'animate-dialog-in'}`}
       >
         {title && (
           <div className="px-5 py-4 border-b border-[#D4C9B0] dark:border-ink-5 flex items-start justify-between gap-4">

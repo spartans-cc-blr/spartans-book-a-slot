@@ -9,6 +9,7 @@
 // when it exists. Used inside the collapsible SCORECARD panel on /matches/history
 // (so it only fetches once that panel is opened) and on the single-match page.
 
+import { useSlidingIndicator } from '@/lib/motion'
 import { useEffect, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react'
 import { ScorecardTables } from '@/components/matches/ScorecardTables'
 import { BattingView, BowlingView, CommentaryView, FieldingView } from '@/components/matches/BallByBallViews'
@@ -32,6 +33,7 @@ const TABS: { key: TabKey; label: string }[] = [
 export function MatchTabs({ bookingId, format, battedFirst = null, ...scorecard }: { bookingId: string; format: string | null; battedFirst?: boolean | null } & ScorecardProps) {
   const [balls, setBalls] = useState<BallRow[] | null>(null)   // null = none (yet)
   const [tab, setTab] = useState<TabKey>('scorecard')
+  const tabSlider = useSlidingIndicator(tab)
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
 
   useEffect(() => {
@@ -74,8 +76,10 @@ export function MatchTabs({ bookingId, format, battedFirst = null, ...scorecard 
 
   return (
     <div>
-      <div role="tablist" aria-label="Match views" onKeyDown={onKeyDown}
-        className="flex gap-5 overflow-x-auto border-b border-[var(--scorecard-table-border)] mb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div role="tablist" aria-label="Match views" onKeyDown={onKeyDown} ref={tabSlider.containerRef}
+        className="relative flex gap-5 overflow-x-auto border-b border-[var(--scorecard-table-border)] mb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/* Sliding underline under the selected tab (ui-theme.md "Motion"). */}
+        <span aria-hidden="true" className="absolute bottom-0 left-0 h-0.5 bg-[var(--fx-accent)]" style={tabSlider.indicatorStyle} />
         {TABS.map(t => {
           const active = t.key === tab
           return (
@@ -87,7 +91,7 @@ export function MatchTabs({ bookingId, format, battedFirst = null, ...scorecard 
               onClick={() => setTab(t.key)}
               className={`font-rajdhani text-xs font-bold tracking-wide uppercase whitespace-nowrap pb-2 -mb-px border-b-2 transition-colors
                 ${active
-                  ? 'border-[var(--fx-accent)] text-[var(--fx-accent)]'
+                  ? `${tabSlider.ready ? 'border-transparent' : 'border-[var(--fx-accent)]'} text-[var(--fx-accent)]`
                   : 'border-transparent text-[var(--scorecard-text-faint)] hover:text-[var(--scorecard-heading-text)]'}`}>
               {t.label}
             </button>

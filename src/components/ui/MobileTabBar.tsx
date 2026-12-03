@@ -5,6 +5,7 @@ import { signIn, signOut } from 'next-auth/react'
 import { JerseyIcon } from '@/components/ui/JerseyIcon'
 import { GenerateInviteItem } from '@/components/ui/GenerateInviteItem'
 import { ThemeToggleSheet } from '@/components/ui/ThemeToggle'
+import { usePresence, MOTION_MS } from '@/lib/motion'
 
 export type MobileTabBarTheme = 'dark' | 'light'
 
@@ -111,22 +112,24 @@ function useReserveBottomSpace() {
 export function MobileTabBar(props: MobileTabBarProps) {
   const { activePage, isLoggedIn, isExpelled, isAdmin, isGC, isCaptain, isWrangler, playerId, theme: themeOverride } = props
   const [moreOpen, setMoreOpen] = useState(false)
+  // Sheet + scrim stay mounted briefly after close to slide out (ui-theme.md "Motion").
+  const sheet = usePresence(moreOpen, MOTION_MS.base)
   useReserveBottomSpace()
   const t = tokens(themeOverride ?? 'auto')
 
   return (
     <>
-      {moreOpen && (
+      {sheet.mounted && (
         <div
           onClick={() => setMoreOpen(false)}
-          className="xl:hidden fixed inset-0 top-14 z-40"
+          className={`xl:hidden fixed inset-0 top-14 z-40 ${sheet.closing ? 'animate-fade-out pointer-events-none' : 'animate-fade-in'}`}
           style={{ background: t.scrim, ...FIXED_LAYER_STYLE }}
         />
       )}
 
-      {moreOpen && (
+      {sheet.mounted && (
         <div
-          className="xl:hidden fixed inset-x-0 bottom-16 z-50 rounded-t-2xl shadow-2xl max-h-[70vh] flex flex-col"
+          className={`xl:hidden fixed inset-x-0 bottom-16 z-50 rounded-t-2xl shadow-2xl max-h-[70vh] flex flex-col ${sheet.closing ? 'animate-sheet-down pointer-events-none' : 'animate-sheet-up'}`}
           style={{ background: t.sheetBg, borderTop: `1px solid ${t.navBorder}`, borderLeft: `1px solid ${t.navBorder}`, borderRight: `1px solid ${t.navBorder}`, ...FIXED_LAYER_STYLE }}
         >
           <div className="w-9 h-1 rounded-full mx-auto mt-2.5 mb-1 flex-none" style={{ background: t.handle }} />

@@ -57,7 +57,7 @@ function Bar({ label, players, pct, value, sub, caption }: {
       <div className="flex items-center gap-2">
         <span className="font-cinzel text-xs text-[var(--stats-text-muted)] dark:text-zinc-500 w-9 flex-shrink-0 text-right">{label}</span>
         <div className="flex-1 min-w-0 relative h-7 bg-[var(--stats-row-bg)] dark:bg-ink-4 rounded overflow-hidden">
-          <div className="absolute inset-y-0 left-0 bg-gold/40 rounded" style={{ width: `${pct}%` }} />
+          <div className="absolute inset-y-0 left-0 bg-gold/40 rounded animate-bar-grow" style={{ width: `${pct}%` }} />
           <div className="absolute inset-0 flex items-center px-2.5 min-w-0">
             <Names players={players} />
           </div>

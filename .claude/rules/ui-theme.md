@@ -261,9 +261,9 @@ states, the active tab and the card date; labels and eyebrows use muted text.
 
 ---
 
-## Motion (Phase 1 added December 2026)
+## Motion (Phases 1 and 2 added December 2026)
 
-The Hub's motion system. CSS only, no animation library (an extra ~50KB on every page would worsen cold starts, `limitations.md` H-6). The proposal and live demos were shared as an artifact; Phase 1 below is built, Phases 2 and 3 are not yet.
+The Hub's motion system. CSS only, no animation library (an extra ~50KB on every page would worsen cold starts, `limitations.md` H-6). The proposal and live demos were shared as an artifact. Phases 1 and 2 are built; Phase 3 (page transitions) is not.
 
 ### Tokens
 
@@ -278,7 +278,7 @@ Defined as CSS variables at the end of `src/app/globals.css` and exposed through
 | enter | `--ease-enter` | `ease-enter` | Arriving on screen |
 | exit | `--ease-exit` | `ease-exit` | Leaving the screen |
 
-Named animations: `animate-fade-in`, `animate-rise-in`, `animate-sheet-up`, `animate-dialog-in`, `animate-bar-grow` (pair with `origin-left`), `animate-pop`. Each keyframe defines only its `from` state and uses `backwards` fill, so a finished animation leaves no transform behind. The older `.animate-fade-up` (used on `/schedule`) was switched to the tokens and to `backwards` for the same reason. Stagger with an inline `animationDelay`.
+Named animations: `animate-fade-in`, `animate-rise-in`, `animate-sheet-up`, `animate-dialog-in`, `animate-bar-grow` / `animate-bar-grow-y`, `animate-pop`, `animate-expand`. Each entrance keyframe defines only its `from` state and uses `backwards` fill, so a finished animation leaves no transform behind. Exit animations (`animate-fade-out`, `animate-sheet-down`, `animate-dialog-out`) use `forwards`, which is safe because the element unmounts as soon as they finish. Bar animations reveal with `clip-path`, not scale, so labels drawn inside a bar are never squashed. The older `.animate-fade-up` (used on `/schedule`) was switched to the tokens and to `backwards` for the same reason. Stagger with an inline `animationDelay`.
 
 ### Press feedback
 
@@ -294,9 +294,28 @@ Under `prefers-reduced-motion: reduce` the three duration variables drop to 1ms,
 - No scroll-linked animation, no new infinite loops, nothing that delays an action, and nothing slower than about 350ms.
 - Use the tokens; don't hard-code durations or curves in new code.
 
+### Phase 2 — where motion is used
+
+Helpers in `src/lib/motion.ts` (client): `usePresence(open, exitMs)` keeps an element mounted for its exit animation (unmounts at once under reduced motion); `useSlidingIndicator(activeKey)` positions a highlight under the option marked `aria-pressed`/`aria-selected` (callback ref, so a container that mounts after data loads is still measured; until measured, `ready` is false and the selected option keeps its own background); `hapticTick()` vibrates ~10ms where `navigator.vibrate` exists (Android) and not under reduced motion. `src/components/ui/Expand.tsx` animates height on mount (grid rows 0fr→1fr), clipping only while the animation runs.
+
+| Surface | Motion | File |
+|---|---|---|
+| Mobile More sheet | Slides up, scrim fades in; slides down and fades out on close | `MobileTabBar.tsx` |
+| Team Record filter sheet (mobile) | Same | `TeamFilterPanel.tsx` (`FilterSheet` / `FilterSheetBody`) |
+| Shared `Dialog` (milestone, birthday, fee reminder, Top 3, …) | Fades and scales in from 96%; quick reverse on close | `Dialog.tsx` |
+| Collapsible panels | Smooth height on open (close is instant) | `MatchHistoryClient.tsx` squad + scorecard, `FixturesCard.tsx` squad, `SelectedMatchCard.tsx` squad, `PlayerStatsClient.tsx` `CollapsibleHistory` |
+| Batting / Bowling / Fielding tabs | Highlight slides between tabs | `PlayerStatsClient.tsx` |
+| Match tabs (Full Scorecard, Insights, …) | Underline slides between tabs | `MatchTabs.tsx` |
+| Y/O/E/L availability | Saved button pops once, haptic tick on Android; the initial server value never pops | `FixturesAvailability.tsx` |
+| Chart bars | Reveal once on mount; filter changes don't replay | `PlayerStatsClient.tsx` (position chart, vertical), `BattingPositionLeaders`, `PartnershipLeaders`, `BreakthroughLeaders`, `BowlingControlLeaders`, `ScorecardTables` |
+| Match cards | Rise in on load; Fixtures staggers by 40ms within a weekend (max 4 steps) | `FixturesWeekend.tsx`, `MatchHistoryCard` |
+| Milestone modal | One ~1.8s confetti burst, a deliberate exception to the 350ms ceiling (decorative, non-blocking, hidden under reduced motion) | `Confetti.tsx`, `MilestoneCelebrationModal.tsx` |
+
+Deliberately left alone: `MatchesSegmentedTabs` and `StatsSegmentedTabs` switch pages, so the new page renders fresh and there is nothing to slide; the theme toggles' inactive buttons have their own backgrounds, so a sliding highlight doesn't fit.
+
 ### Not built yet
 
-Phase 2: bottom sheets (More sheet, Team Record filter sheet) and the shared `Dialog`, collapsible panels, sliding pill highlights, availability save pop with Android vibration, chart bar entrance, match-card rise-in, milestone confetti. Phase 3 (optional): page transitions with the View Transitions API, behind a flag after testing on a real iPhone.
+Phase 3 (optional): page transitions with the View Transitions API, behind a flag after testing on a real iPhone.
 
 ## Page Content Width (added October 2026)
 

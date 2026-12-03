@@ -4,7 +4,9 @@
 // Receives weekendResponses as a prop (owned by parent FixturesWeekendGroup).
 // Blocked buttons are visibly disabled — grey with strikethrough cursor — not invisible.
 
+import { useEffect, useRef, useState } from 'react'
 import { signIn } from 'next-auth/react'
+import { hapticTick } from '@/lib/motion'
 import { FixtureShareButton } from './FixturesCard'
 import { useTheme } from '@/components/ui/ThemeProvider'
 import { KNOCKOUT_INELIGIBLE_MESSAGE } from '@/lib/knockoutEligibility'
@@ -158,6 +160,18 @@ export function FixturesAvailability({
   const { resolvedTheme } = useTheme()
   const t = resolvedTheme === 'dark' ? DARK : LIGHT
 
+  // Save feedback (ui-theme.md "Motion"): when the saved response changes
+  // to a new code after first render, that button pops once and Android
+  // phones give a short haptic tick. The initial server value never pops.
+  const prevResponse = useRef(response)
+  const [popped, setPopped] = useState<string | null>(null)
+  useEffect(() => {
+    if (prevResponse.current === response) return
+    prevResponse.current = response
+    setPopped(response ?? null)
+    if (response) hapticTick()
+  }, [response])
+
   // Mirrors the server-side bypass in checkFreeze() — captains, GC, and
   // admins manage the pool directly and are never blocked by the freeze
   // when updating their own response. Wallet dues still apply to everyone.
@@ -230,7 +244,7 @@ export function FixturesAvailability({
             return (
               <button
                 key={btn.code}
-                className="press"
+                className={`press ${popped === btn.code && isActive ? 'animate-pop' : ''}`}
                 onClick={() => !isBlocked && onSelect(bookingId, btn.code)}
                 disabled={saving || isBlocked}
                 title={isBlocked ? blockMsg : btn.hint}
