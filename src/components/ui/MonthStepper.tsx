@@ -67,7 +67,7 @@ export function MonthStepper({ months, value, onChange }: {
           onClick={() => canGoOlder && onChange(sorted[idx + 1])}
           disabled={!canGoOlder}
           aria-label="Older month"
-          className="w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-full text-base transition-colors disabled:opacity-45"
+          className="w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-full text-base transition-colors press disabled:opacity-45"
           style={arrowStyle}>
           ‹
         </button>
@@ -84,7 +84,7 @@ export function MonthStepper({ months, value, onChange }: {
           onClick={() => canGoNewer && onChange(sorted[idx - 1])}
           disabled={!canGoNewer}
           aria-label="Newer month"
-          className="w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-full text-base transition-colors disabled:opacity-45"
+          className="w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-full text-base transition-colors press disabled:opacity-45"
           style={arrowStyle}>
           ›
         </button>
@@ -95,7 +95,7 @@ export function MonthStepper({ months, value, onChange }: {
           <button
             type="button"
             onClick={() => { onChange(''); setPickerOpen(false) }}
-            className="font-rajdhani text-xs font-bold tracking-wide px-3 py-1.5 rounded-full border transition-colors"
+            className="font-rajdhani text-xs font-bold tracking-wide px-3 py-1.5 rounded-full border transition-colors press"
             style={pill(!value)}>
             All time
           </button>
@@ -110,7 +110,7 @@ export function MonthStepper({ months, value, onChange }: {
                     key={m}
                     type="button"
                     onClick={() => { onChange(value === m ? '' : m); setPickerOpen(false) }}
-                    className="font-rajdhani text-xs font-bold tracking-wide px-3 py-1.5 rounded-full border transition-colors"
+                    className="font-rajdhani text-xs font-bold tracking-wide px-3 py-1.5 rounded-full border transition-colors press"
                     style={pill(value === m)}>
                     {monthOnlyLabel(m)}
                   </button>

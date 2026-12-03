@@ -10,7 +10,7 @@ import Link from 'next/link'
 // contrast against the muted dark-theme gold.
 
 export function StatsSegmentedTabs({ active }: { active: 'players' | 'team' }) {
-  const base = 'flex-1 text-center font-rajdhani text-sm font-bold py-2 rounded-full transition-colors whitespace-nowrap'
+  const base = 'press flex-1 text-center font-rajdhani text-sm font-bold py-2 rounded-full transition-colors whitespace-nowrap'
   const on   = 'bg-[var(--stats-accent)] text-white dark:text-ink'
   const off  = 'text-[var(--stats-text-muted)] hover:text-[var(--stats-text)]'
   return (

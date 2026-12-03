@@ -458,12 +458,59 @@
 /* Animations */
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
-.animate-fade-up { animation: fadeUp 0.35s ease both; }
+/* `backwards`, not `both`: once finished, the element carries no leftover
+   transform (a retained transform would become the containing block for any
+   position:fixed descendant). See ui-theme.md "Motion". */
+.animate-fade-up { animation: fadeUp var(--motion-slow) var(--ease-enter) backwards; }
 
 @keyframes pulseOpen {
   0%, 100% { box-shadow: 0 0 0 0 rgba(52,212,100,0); }
   50%       { box-shadow: 0 0 0 3px rgba(52,212,100,0.12); }
 }
 .animate-pulse-open { animation: pulseOpen 3s ease infinite; }
+
+/* ── Motion system (Phase 1) — see ui-theme.md "Motion" ──────────────────
+   Shared speeds and curves. Tailwind exposes them as duration-fast/base/slow,
+   ease-standard/enter/exit and animate-fade-in/rise-in/sheet-up/dialog-in/
+   bar-grow/pop (tailwind.config.ts). */
+:root {
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter:    cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit:     cubic-bezier(0.3, 0, 0.8, 0.15);
+}
+
+/* Press feedback. Unlayered and after the Tailwind utilities so it wins over
+   `transition-colors` on the same element; uses the individual `scale`
+   property so it never clobbers an element's own `transform`. */
+.press, .press-soft {
+  transition-property: color, background-color, border-color, opacity, box-shadow, scale;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--ease-standard);
+}
+.press:active:not(:disabled):not([aria-disabled="true"])      { scale: 0.96; }
+.press-soft:active:not(:disabled):not([aria-disabled="true"]) { scale: 0.985; }
+
+/* Reduce motion: every animation and transition becomes instant. Spinners
+   keep turning (they signal loading, not decoration). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 1ms;
+    --motion-base: 1ms;
+    --motion-slow: 1ms;
+  }
+  *:not(.animate-spin),
+  *:not(.animate-spin)::before,
+  *:not(.animate-spin)::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  .press:active, .press-soft:active { scale: none; }
+}

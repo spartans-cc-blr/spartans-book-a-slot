@@ -75,7 +75,7 @@ export function DateChipSlider({ groups, selected, onSelect, hasMore, loadingMor
     >
       <button
         onClick={() => onSelect(null)}
-        className="flex-shrink-0 font-rajdhani text-sm font-bold px-4 py-2.5 rounded-xl transition-colors"
+        className="press flex-shrink-0 font-rajdhani text-sm font-bold px-4 py-2.5 rounded-xl transition-colors"
         style={selected === null
           ? { background: t.accent, color: t.accentText }
           : { background: t.trackBg, border: `1px solid ${t.trackBorder}`, color: t.mutedText }}
@@ -96,7 +96,7 @@ export function DateChipSlider({ groups, selected, onSelect, hasMore, loadingMor
             <button
               key={group.key}
               onClick={() => onSelect(active ? null : group.key)}
-              className="flex-shrink-0 w-[58px] flex flex-col items-center justify-center rounded-xl py-1.5 transition-colors"
+              className="press flex-shrink-0 w-[58px] flex flex-col items-center justify-center rounded-xl py-1.5 transition-colors"
               style={activeStyle}
             >
               <span className="font-rajdhani text-[10px] font-bold" style={{ color: mutedColor }}>{dow}</span>
@@ -115,7 +115,7 @@ export function DateChipSlider({ groups, selected, onSelect, hasMore, loadingMor
           <button
             key={group.key}
             onClick={() => onSelect(active ? null : group.key)}
-            className="flex-shrink-0 w-[72px] flex flex-col items-center justify-center rounded-xl py-1.5 transition-colors"
+            className="press flex-shrink-0 w-[72px] flex flex-col items-center justify-center rounded-xl py-1.5 transition-colors"
             style={activeStyle}
           >
             <span className="font-rajdhani text-[10px] font-bold" style={{ color: mutedColor }}>{first.dow}–{last.dow}</span>
@@ -131,7 +131,7 @@ export function DateChipSlider({ groups, selected, onSelect, hasMore, loadingMor
           disabled={loadingMore}
           aria-label="Load older matches"
           title="Load older matches"
-          className="flex-shrink-0 w-[58px] flex flex-col items-center justify-center rounded-xl py-1.5 transition-colors disabled:opacity-50"
+          className="press flex-shrink-0 w-[58px] flex flex-col items-center justify-center rounded-xl py-1.5 transition-colors disabled:opacity-50"
           style={{ background: t.trackBg, border: `1px dashed ${t.trackBorder}`, color: t.mutedText }}
         >
           <span className="font-rajdhani text-lg font-extrabold leading-tight">{loadingMore ? '…' : '+'}</span>

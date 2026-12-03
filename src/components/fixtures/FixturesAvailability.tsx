@@ -230,6 +230,7 @@ export function FixturesAvailability({
             return (
               <button
                 key={btn.code}
+                className="press"
                 onClick={() => !isBlocked && onSelect(bookingId, btn.code)}
                 disabled={saving || isBlocked}
                 title={isBlocked ? blockMsg : btn.hint}
