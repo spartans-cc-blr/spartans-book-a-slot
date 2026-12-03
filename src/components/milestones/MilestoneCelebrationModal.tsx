@@ -16,6 +16,7 @@
 import { useEffect, useState } from 'react'
 import { useModalFeed } from '@/components/ui/ModalFeedProvider'
 import { Dialog } from '@/components/ui/Dialog'
+import { Confetti } from '@/components/ui/Confetti'
 import { PlayerNameLink } from '@/lib/playerLink'
 import { WicketIcon } from '@/components/leaderboard/WicketIcon'
 import { BallIcon } from '@/components/matches/BallIcon'
@@ -109,6 +110,8 @@ export function MilestoneCelebrationModal() {
   if (!open || achievements.length === 0) return null
 
   return (
+    <>
+    {open && <Confetti />}
     <Dialog
       open={open}
       onClose={dismiss}
@@ -174,5 +177,6 @@ export function MilestoneCelebrationModal() {
         ))}
       </div>
     </Dialog>
+    </>
   )
 }

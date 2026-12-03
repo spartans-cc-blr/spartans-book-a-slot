@@ -15,6 +15,7 @@
 
 'use client'
 
+import { Expand } from '@/components/ui/Expand'
 import { useState } from "react";
 import { JerseyIcon } from '@/components/ui/JerseyIcon'
 import { useTheme } from '@/components/ui/ThemeProvider'
@@ -569,7 +570,7 @@ export function FixturesCard({ booking, attachedBelow = false }: { booking: Book
           )}
 
           {squadOpen && (
-            <div style={{
+            <Expand><div style={{
               display: 'grid', gridTemplateColumns: '1fr 1fr',
               gap: '4px 12px', paddingBottom: '6px',
             }}>
@@ -627,7 +628,7 @@ export function FixturesCard({ booking, attachedBelow = false }: { booking: Book
                     </span>
                   </div>
                 ))}
-            </div>
+            </div></Expand>
           )}
         </div>
       )}

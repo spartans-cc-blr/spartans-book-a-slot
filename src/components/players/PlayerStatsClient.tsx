@@ -38,6 +38,8 @@
 // click-to-filter) only ever apply client-side on top of the
 // already-fetched, server-filtered `matches` array.
 
+import { Expand } from '@/components/ui/Expand'
+import { useSlidingIndicator } from '@/lib/motion'
 import { CapBadge } from '@/components/leaderboard/CapIcon'
 import type { CapKind } from '@/lib/capHolders'
 import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react'
@@ -135,6 +137,7 @@ export function PlayerStatsClient({
   // tab that isn't currently the active one (selectedPosition/
   // selectedDismissal are their own state, independent of activeTab).
   const [activeTab, setActiveTab] = useState<StatTab>('batting')
+  const tabSlider = useSlidingIndicator(activeTab)
   // Each discipline's own Match History table is collapsed by default —
   // tapping a chart bar/slice auto-opens its own tab's history (see
   // togglePosition/toggleDismissal below), since that's the moment the
@@ -523,7 +526,9 @@ export function PlayerStatsClient({
             selection — it always shows Overview/Batting/Bowling together
             and stays reactive to every filter regardless of which tab is
             active. */}
-        <div className="flex rounded-full p-1 gap-1 mb-5 bg-[var(--stats-row-bg)] border border-[var(--stats-card-border)]">
+        <div ref={tabSlider.containerRef} className="relative flex rounded-full p-1 gap-1 mb-5 bg-[var(--stats-row-bg)] border border-[var(--stats-card-border)]">
+          {/* Sliding highlight behind the selected tab (ui-theme.md "Motion"). */}
+          <span aria-hidden="true" className="absolute top-1 bottom-1 left-0 rounded-full bg-[var(--stats-accent)]" style={tabSlider.indicatorStyle} />
           {([
             { key: 'batting' as const, label: 'Batting', count: battingInningsInPitchScope },
             { key: 'bowling' as const, label: 'Bowling', count: bowlingInningsInPitchScope },
@@ -533,8 +538,8 @@ export function PlayerStatsClient({
           ]).map(tab => (
             <button key={tab.key} type="button" onClick={() => setActiveTab(tab.key)}
               aria-pressed={activeTab === tab.key}
-              className={`flex-1 text-center font-rajdhani text-sm font-bold py-2 rounded-full transition-colors whitespace-nowrap
-                ${activeTab === tab.key ? 'bg-[var(--stats-accent)] text-white dark:text-ink' : 'text-[var(--stats-text-muted)] hover:text-[var(--stats-text)]'}`}>
+              className={`press relative z-10 flex-1 text-center font-rajdhani text-sm font-bold py-2 rounded-full transition-colors whitespace-nowrap
+                ${activeTab === tab.key ? `${tabSlider.ready ? '' : 'bg-[var(--stats-accent)] '}text-white dark:text-ink` : 'text-[var(--stats-text-muted)] hover:text-[var(--stats-text)]'}`}>
               {tab.label}{tab.count != null && <span className="opacity-70"> ({tab.count})</span>}
             </button>
           ))}
@@ -757,7 +762,7 @@ function BattingPositionChart({
             </span>
             <div
               style={{ height: `${pct}%` }}
-              className={`relative w-full rounded-t transition-colors ${
+              className={`relative w-full rounded-t transition-colors animate-bar-grow-y ${
                 isSelected ? 'bg-blue-700 dark:bg-blue-400' : 'bg-gold/50 group-hover:bg-gold/70'
               }`}
               title={`${innings} innings played at position ${position}`}
@@ -918,7 +923,7 @@ function CollapsibleHistory({
         <span>Match History ({count})</span>
         <span className={`inline-block transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true">▾</span>
       </button>
-      {open && <div className="mt-2">{children}</div>}
+      {open && <Expand><div className="mt-2">{children}</div></Expand>}
     </div>
   )
 }

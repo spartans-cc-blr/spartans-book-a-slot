@@ -48,7 +48,7 @@ export function BattingPositionLeaders({ leaders }: { leaders: BattingPositionLe
             >
               <span className="font-cinzel text-xs text-[var(--stats-text-muted)] dark:text-zinc-500 w-7 flex-shrink-0 text-right">{l.position}</span>
               <div className="flex-1 relative h-7 bg-[var(--stats-row-bg)] dark:bg-ink-4 group-hover:bg-[var(--stats-divider)] dark:group-hover:bg-ink-5 rounded overflow-hidden transition-colors">
-                <div className="absolute inset-y-0 left-0 bg-gold/40 rounded" style={{ width: `${pct}%` }} />
+                <div className="absolute inset-y-0 left-0 bg-gold/40 rounded animate-bar-grow" style={{ width: `${pct}%` }} />
                 <div className="absolute inset-0 flex items-center gap-2 px-2.5">
                   <span className="font-rajdhani text-xs font-semibold text-[var(--stats-text)] dark:text-parchment truncate flex-1 min-w-0">
                     {l.players.map((p, i) => (

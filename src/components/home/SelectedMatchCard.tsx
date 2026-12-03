@@ -22,6 +22,7 @@
 
 'use client'
 
+import { Expand } from '@/components/ui/Expand'
 import { useState } from 'react'
 import { JerseyIcon } from '@/components/ui/JerseyIcon'
 import {
@@ -248,7 +249,7 @@ export function SelectedMatchCard({ match, viewerPlayerId }: { match: SelectedMa
         )}
 
         {squadOpen && (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 pb-1 pt-2">
+          <Expand><div className="grid grid-cols-2 gap-x-3 gap-y-1.5 pb-1 pt-2">
             {match.squad.map(p => (
               <div key={p.id} className="font-rajdhani text-xs" style={{ color: p.id === viewerPlayerId ? t.squadOwn : t.squadOther }}>
                 {p.id ? (
@@ -274,7 +275,7 @@ export function SelectedMatchCard({ match, viewerPlayerId }: { match: SelectedMa
                 )}
               </div>
             ))}
-          </div>
+          </div></Expand>
         )}
       </div>
     </div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { Expand } from '@/components/ui/Expand'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -764,7 +765,7 @@ function MatchHistoryCard({
   }
 
   return (
-    <div style={{
+    <div className="animate-rise-in" style={{
       background: 'var(--scorecard-card-bg)',
       border: '1px solid var(--scorecard-card-border)',
       borderRadius: '12px',
@@ -1016,7 +1017,7 @@ function MatchHistoryCard({
           </button>
 
           {squadOpen && (
-            <div style={{ paddingTop: '4px', paddingBottom: '2px' }}>
+            <Expand><div style={{ paddingTop: '4px', paddingBottom: '2px' }}>
               {detailLoading && <p className="font-rajdhani text-sm" style={{ color: 'var(--scorecard-text-faint)' }}>Loading squad…</p>}
               {detailError && <p className="font-rajdhani text-sm" style={{ color: 'var(--fx-danger-text)' }}>{detailError}</p>}
               {detail && (
@@ -1027,7 +1028,7 @@ function MatchHistoryCard({
                   canEditTournament={canEditTournament}
                 />
               )}
-            </div>
+            </div></Expand>
           )}
         </div>
       )}
@@ -1046,7 +1047,7 @@ function MatchHistoryCard({
           </button>
 
           {scorecardOpen && (
-            <div style={{ paddingTop: '4px', paddingBottom: '2px' }}>
+            <Expand><div style={{ paddingTop: '4px', paddingBottom: '2px' }}>
               {scorecardLoading && <p className="font-rajdhani text-sm" style={{ color: 'var(--scorecard-text-faint)' }}>Loading scorecard…</p>}
               {scorecardError && <p className="font-rajdhani text-sm" style={{ color: 'var(--fx-danger-text)' }}>{scorecardError}</p>}
               {scorecard && (
@@ -1070,7 +1071,7 @@ function MatchHistoryCard({
                   squad={detail?.squad}
                 />
               )}
-            </div>
+            </div></Expand>
           )}
         </div>
       )}

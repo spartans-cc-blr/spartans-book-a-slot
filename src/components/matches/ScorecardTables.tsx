@@ -272,7 +272,7 @@ export function ScorecardTables({
                         className="mt-1 h-1 w-full rounded-full bg-[var(--scorecard-divider)] overflow-hidden"
                         title={`${share.toFixed(0)}% of team score`}
                       >
-                        <div className="h-full rounded-full bg-[var(--fx-accent)]" style={{ width: `${share}%`, minWidth: runs > 0 ? 2 : 0 }} />
+                        <div className="h-full rounded-full bg-[var(--fx-accent)] animate-bar-grow" style={{ width: `${share}%`, minWidth: runs > 0 ? 2 : 0 }} />
                       </div>
                     </td>
                     <td className="text-right px-1 align-middle">{runs}</td>
@@ -327,7 +327,7 @@ export function ScorecardTables({
                 <div key={p.wicketNumber} className="flex items-center gap-2">
                   <span className="relative z-10 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full border-2 border-[var(--fx-accent)] bg-[var(--scorecard-table-bg)] font-rajdhani text-xs font-bold text-[var(--fx-accent)]">{p.wicketNumber}</span>
                   <div className="flex-1 relative h-7 bg-[var(--scorecard-table-bg)] rounded overflow-hidden">
-                    <div className="absolute inset-y-0 left-0 bg-gold/40 rounded" style={{ width: `${pct}%` }} />
+                    <div className="absolute inset-y-0 left-0 bg-gold/40 rounded animate-bar-grow" style={{ width: `${pct}%` }} />
                     <div className="absolute inset-0 flex items-center justify-start px-2.5">
                       <span className="font-rajdhani text-xs font-normal text-[var(--scorecard-heading-text)] truncate text-left">
                         {p.players.map((player, i) => {
@@ -424,7 +424,7 @@ export function ScorecardTables({
                                   : <span key={i} className="text-[var(--scorecard-text-faint)]">{seg.value}</span>)}
                       </p>
                       <div className="mt-1 h-1.5 bg-[var(--scorecard-table-bg)] rounded overflow-hidden">
-                        <div className="h-full bg-gold/40 rounded" style={{ width: `${pct}%` }} />
+                        <div className="h-full bg-gold/40 rounded animate-bar-grow" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                     <span className="font-rajdhani text-xs font-bold text-gold w-20 flex-shrink-0 text-right">
@@ -479,7 +479,7 @@ export function ScorecardTables({
                         className="mt-1 h-1 w-full rounded-full bg-[var(--scorecard-divider)] overflow-hidden"
                         title={`${share.toFixed(0)}% of team wickets`}
                       >
-                        <div className="h-full rounded-full bg-[var(--fx-accent)]" style={{ width: `${share}%`, minWidth: wkts > 0 ? 2 : 0 }} />
+                        <div className="h-full rounded-full bg-[var(--fx-accent)] animate-bar-grow" style={{ width: `${share}%`, minWidth: wkts > 0 ? 2 : 0 }} />
                       </div>
                     </td>
                     <td className="text-right px-1 align-middle tabular-nums">{pickField(row, ['overs', 'overs_bowled']) ?? '—'}</td>

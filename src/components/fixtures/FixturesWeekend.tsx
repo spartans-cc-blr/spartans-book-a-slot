@@ -142,8 +142,9 @@ export function FixturesWeekendGroup({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-4 items-start">
-      {bookings.map(b => (
-        <div key={b.id} className="mb-4">
+      {bookings.map((b, i) => (
+        // Rise-in on load, lightly staggered within the weekend (ui-theme.md "Motion").
+        <div key={b.id} className="mb-4 animate-rise-in" style={{ animationDelay: `${Math.min(i, 4) * 40}ms` }}>
           <FixturesCard attachedBelow booking={{ ...b.cardData, squad: b.squad, yCount: yCountMap[b.id] ?? b.cardData?.yCount ?? 0 }} />
                     {b.hasDues ? (
             <div style={{

@@ -53,7 +53,7 @@ function Chart({ title, subtitle, entries, unit, metric, phaseMinBalls }: { titl
                 </span>
                 <span className="order-3 sm:order-4 font-rajdhani text-xs font-bold text-[var(--stats-accent)] dark:text-gold flex-shrink-0 w-12 text-right">{e.pct.toFixed(1)}%</span>
                 <div className="order-4 basis-full sm:basis-0 sm:order-2 sm:flex-1 min-w-0 h-7 bg-[var(--stats-row-bg)] dark:bg-ink-4 rounded overflow-hidden">
-                  <div className="h-full flex" style={{ width: `${Math.max((e.pct / max) * 100, 6)}%` }}>
+                  <div className="h-full flex animate-bar-grow" style={{ width: `${Math.max((e.pct / max) * 100, 6)}%` }}>
                     {PHASE_KEYS.map(k => {
                       const t = e.item.phases![k]
                       const c = t[metric]
@@ -77,7 +77,7 @@ function Chart({ title, subtitle, entries, unit, metric, phaseMinBalls }: { titl
               </div>
             ) : (
               <div className="flex-1 relative h-7 bg-[var(--stats-row-bg)] dark:bg-ink-4 rounded overflow-hidden">
-                <div className="absolute inset-y-0 left-0 bg-gold/40 rounded" style={{ width: `${Math.max((e.pct / max) * 100, 6)}%` }} />
+                <div className="absolute inset-y-0 left-0 bg-gold/40 rounded animate-bar-grow" style={{ width: `${Math.max((e.pct / max) * 100, 6)}%` }} />
                 <div className="absolute inset-0 flex items-center gap-2 px-2.5">
                   <span className="font-rajdhani text-xs font-semibold text-[var(--stats-text)] dark:text-parchment truncate flex-1 min-w-0">
                     <PlayerNameLink name={e.item.playerName} playerId={e.item.playerId} cricHeroesUrl={e.item.cricheroesUrl} />

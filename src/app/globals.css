@@ -514,3 +514,21 @@
   }
   .press:active, .press-soft:active { scale: none; }
 }
+/* Confetti burst (src/components/ui/Confetti.tsx). A celebration exception
+   to the 350ms ceiling: decorative, non-blocking, plays once. */
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  border-radius: 1px;
+  animation-name: confettiFall;
+  animation-timing-function: cubic-bezier(0.25, 0.6, 0.4, 1);
+  animation-fill-mode: both;
+}
+@keyframes confettiFall {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  80%  { opacity: 1; }
+  100% { transform: translate3d(var(--drift), 105vh, 0) rotate(var(--spin)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+}

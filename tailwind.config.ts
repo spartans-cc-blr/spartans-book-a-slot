@@ -57,7 +57,15 @@ const config: Config = {
         'rise-in':   { from: { opacity: '0', transform: 'translateY(8px)' } },
         'sheet-up':  { from: { transform: 'translateY(100%)' } },
         'dialog-in': { from: { opacity: '0', transform: 'scale(0.96)' } },
-        'bar-grow':  { from: { transform: 'scaleX(0)' } },
+        // Bars reveal with clip-path rather than scale, so labels drawn inside
+        // a bar are never squashed while it grows.
+        'bar-grow':  { from: { clipPath: 'inset(0 100% 0 0)' } },
+        'bar-grow-y': { from: { clipPath: 'inset(100% 0 0 0)' } },
+        expand:      { from: { gridTemplateRows: '0fr', opacity: '0' }, to: { gridTemplateRows: '1fr', opacity: '1' } },
+        // Exit animations end with the element unmounted, so `forwards` is safe.
+        'fade-out':   { to: { opacity: '0' } },
+        'sheet-down': { to: { transform: 'translateY(100%)' } },
+        'dialog-out': { to: { opacity: '0', transform: 'scale(0.96)' } },
         pop: {
           '0%':  { transform: 'scale(0.9)' },
           '55%': { transform: 'scale(1.08)' },
@@ -69,6 +77,11 @@ const config: Config = {
         'sheet-up':  'sheet-up var(--motion-slow) var(--ease-enter) backwards',
         'dialog-in': 'dialog-in var(--motion-base) var(--ease-enter) backwards',
         'bar-grow':  'bar-grow var(--motion-slow) var(--ease-enter) backwards',
+        'bar-grow-y': 'bar-grow-y var(--motion-slow) var(--ease-enter) backwards',
+        expand:      'expand var(--motion-slow) var(--ease-standard) backwards',
+        'fade-out':   'fade-out var(--motion-base) var(--ease-exit) forwards',
+        'sheet-down': 'sheet-down var(--motion-base) var(--ease-exit) forwards',
+        'dialog-out': 'dialog-out var(--motion-fast) var(--ease-exit) forwards',
         pop:         'pop var(--motion-slow) var(--ease-enter) backwards',
       },
       fontFamily: {
