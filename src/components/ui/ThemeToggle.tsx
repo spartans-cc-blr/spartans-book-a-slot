@@ -49,7 +49,7 @@ export function ThemeToggleNav({ onSelect }: { onSelect?: () => void }) {
               key={opt.value}
               type="button"
               onClick={() => { setPreference(opt.value); onSelect?.() }}
-              className={`flex-1 flex flex-col items-center gap-1 py-1.5 rounded font-rajdhani text-[10px] font-semibold uppercase tracking-wide transition-colors
+              className={`press flex-1 flex flex-col items-center gap-1 py-1.5 rounded font-rajdhani text-[10px] font-semibold uppercase tracking-wide transition-colors
                 ${active
                   ? 'bg-[#FEF3C7] text-gold dark:bg-ink-3 dark:text-gold'
                   : 'text-[#78716C] hover:bg-[#F8F4EE] dark:text-zinc-500 dark:hover:bg-ink-3'}`}
@@ -81,7 +81,7 @@ export function ThemeToggleSheet({ t, onSelect }: { t: { rowText: string; muted:
               key={opt.value}
               type="button"
               onClick={() => { setPreference(opt.value); onSelect?.() }}
-              className="flex-1 flex flex-col items-center gap-1 py-2 rounded-lg font-rajdhani text-[10px] font-semibold uppercase tracking-wide"
+              className="press flex-1 flex flex-col items-center gap-1 py-2 rounded-lg font-rajdhani text-[10px] font-semibold uppercase tracking-wide"
               style={{ background: active ? t.accentSoft : t.rowIconBg, color: active ? t.accent : t.rowText }}
             >
               <Icon />

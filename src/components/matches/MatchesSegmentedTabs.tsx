@@ -25,7 +25,7 @@ export function MatchesSegmentedTabs({ active, theme = 'auto' }: { active: 'upco
     <div className="flex rounded-full p-1 gap-1 max-w-xs" style={{ background: t.trackBg, border: `1px solid ${t.trackBorder}` }}>
       <Link
         href="/fixtures"
-        className="flex-1 text-center font-rajdhani text-sm font-bold py-2 rounded-full transition-colors"
+        className="press flex-1 text-center font-rajdhani text-sm font-bold py-2 rounded-full transition-colors"
         style={active === 'upcoming'
           ? { background: t.accent, color: t.accentText }
           : { color: t.inactiveText }}
@@ -34,7 +34,7 @@ export function MatchesSegmentedTabs({ active, theme = 'auto' }: { active: 'upco
       </Link>
       <Link
         href="/matches/history"
-        className="flex-1 text-center font-rajdhani text-sm font-bold py-2 rounded-full transition-colors"
+        className="press flex-1 text-center font-rajdhani text-sm font-bold py-2 rounded-full transition-colors"
         style={active === 'past'
           ? { background: t.accent, color: t.accentText }
           : { color: t.inactiveText }}

@@ -261,6 +261,43 @@ states, the active tab and the card date; labels and eyebrows use muted text.
 
 ---
 
+## Motion (Phase 1 added December 2026)
+
+The Hub's motion system. CSS only, no animation library (an extra ~50KB on every page would worsen cold starts, `limitations.md` H-6). The proposal and live demos were shared as an artifact; Phase 1 below is built, Phases 2 and 3 are not yet.
+
+### Tokens
+
+Defined as CSS variables at the end of `src/app/globals.css` and exposed through `tailwind.config.ts`:
+
+| Token | CSS var | Tailwind | Use |
+|---|---|---|---|
+| fast, 120ms | `--motion-fast` | `duration-fast` | Tap feedback, colour changes |
+| base, 200ms | `--motion-base` | `duration-base` | Dialogs, sliding pill highlights, chevrons |
+| slow, 320ms | `--motion-slow` | `duration-slow` | Bottom sheets, collapsibles, chart bars |
+| standard | `--ease-standard` | `ease-standard` | Moving within the screen |
+| enter | `--ease-enter` | `ease-enter` | Arriving on screen |
+| exit | `--ease-exit` | `ease-exit` | Leaving the screen |
+
+Named animations: `animate-fade-in`, `animate-rise-in`, `animate-sheet-up`, `animate-dialog-in`, `animate-bar-grow` (pair with `origin-left`), `animate-pop`. Each keyframe defines only its `from` state and uses `backwards` fill, so a finished animation leaves no transform behind. The older `.animate-fade-up` (used on `/schedule`) was switched to the tokens and to `backwards` for the same reason. Stagger with an inline `animationDelay`.
+
+### Press feedback
+
+`.press` (scale 0.96 while pressed) and `.press-soft` (0.985, for whole cards and rows). They use the individual CSS `scale` property, so they don't override an element's own `transform`, and they are unlayered rules placed after the Tailwind utilities, so they still animate on an element that also has `transition-colors`. Disabled and `aria-disabled="true"` elements don't shrink. Applied to: `DateChipSlider` chips, `MatchesSegmentedTabs`, `StatsSegmentedTabs`, `MonthStepper` buttons, `BackButton`, the `MobileTabBar` tabs and More button, both `ThemeToggle` variants, the Y/O/E/L availability buttons (`FixturesAvailability`, whose inline `transition: all` already covers `scale`), and Home's stat tiles and Quick Actions (`press-soft`). Add `press` to new buttons and pills.
+
+### Reduce motion
+
+Under `prefers-reduced-motion: reduce` the three duration variables drop to 1ms, a global rule makes every animation and transition finish in 1ms and play once (the infinite `/schedule` open-slot pulse stops), smooth scrolling is turned off, and press scaling is off. `.animate-spin` is exempt, because a spinner shows that something is loading.
+
+### Rules
+
+- **Never animate a transform on an ancestor of `SiteNav` or `MobileTabBar`** (a page wrapper, `<main>`, `<body>`). A transform there re-anchors the fixed nav bars and brings back the iOS detach bug (`navigation.md` §4.1). Animate the moving element itself, or a sibling subtree of the nav.
+- No scroll-linked animation, no new infinite loops, nothing that delays an action, and nothing slower than about 350ms.
+- Use the tokens; don't hard-code durations or curves in new code.
+
+### Not built yet
+
+Phase 2: bottom sheets (More sheet, Team Record filter sheet) and the shared `Dialog`, collapsible panels, sliding pill highlights, availability save pop with Android vibration, chart bar entrance, match-card rise-in, milestone confetti. Phase 3 (optional): page transitions with the View Transitions API, behind a flag after testing on a real iPhone.
+
 ## Page Content Width (added October 2026)
 
 `/fixtures` sets the reference: content in a left-aligned `px-5 md:px-8 lg:px-10 max-w-2xl` column, with the page background on a full-width wrapper (not on the width-capped element, or the colour stops at the column edge). Card-style pages now match it: Home's player dashboard, `/matches/history` and `/matches/history/[bookingId]`, `/players/[id]/stats`, `/wallet` and `/profile`. Previously these were a mix of `max-w-3xl`/`4xl`, centred (`mx-auto`) or left-aligned, and `px-4` or `px-5` padding, so the column moved when switching tabs on an iPad. Data-dense pages (`/leaderboard`, `/team-stats`, `/players`) deliberately stay wide because of their tables and filter panel. New card-style pages should use the same container. The Dugout hub, Gear Exchange (list and item) and Kit Room follow it too (`px-5 md:px-8 lg:px-10`, `max-w-2xl`, left-aligned, no `mx-auto`); My Players and Match Planning under Captains' Corner are left-aligned with the same padding but keep their wider `max-w-3xl`/`max-w-4xl` because of their tables. Deliberately different: wide data pages (Leaderboard, Team Record, Players, Schedule, Captains' Corner, `/admin/**`), forms (Login, Join), GC Review, Store Orders, wrangler tools, and the public share pages (`/fixtures/[id]` is capped at 480px and centred; the tournament share card is centred) since those are opened from WhatsApp links.

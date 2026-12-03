@@ -264,7 +264,7 @@ export function MobileTabBar(props: MobileTabBarProps) {
 
           <button
             onClick={() => setMoreOpen(v => !v)}
-            className="flex-1 flex flex-col items-center justify-center gap-1 relative"
+            className="press flex-1 flex flex-col items-center justify-center gap-1 relative"
             style={{ color: (moreOpen || isAdminOrGcHighlighted(activePage)) ? t.accent : t.inactive }}
           >
             {(moreOpen || isAdminOrGcHighlighted(activePage)) && (
@@ -296,7 +296,7 @@ function isAdminOrGcHighlighted(activePage?: string) {
 
 function Tab({ t, href, icon, label, active }: { t: Tokens; href: string; icon: React.ReactNode; label: string; active?: boolean }) {
   return (
-    <Link href={href} className="flex-1 flex flex-col items-center justify-center gap-1 relative" style={{ color: active ? t.accent : t.inactive }}>
+    <Link href={href} className="press flex-1 flex flex-col items-center justify-center gap-1 relative" style={{ color: active ? t.accent : t.inactive }}>
       {active && <span className="absolute top-1.5 w-[18px] h-[3px] rounded-full" style={{ background: t.accent }} />}
       {icon}
       <span className="font-rajdhani text-[9.5px] font-bold tracking-wide uppercase">{label}</span>

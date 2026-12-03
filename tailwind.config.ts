@@ -37,6 +37,40 @@ const config: Config = {
           3: '#E2DACE',
         },
       },
+      // Motion system (ui-theme.md "Motion"). Values come from CSS variables in
+      // globals.css so the reduced-motion rule can zero them in one place.
+      transitionDuration: {
+        fast: 'var(--motion-fast)',
+        base: 'var(--motion-base)',
+        slow: 'var(--motion-slow)',
+      },
+      transitionTimingFunction: {
+        standard: 'var(--ease-standard)',
+        enter: 'var(--ease-enter)',
+        exit: 'var(--ease-exit)',
+      },
+      // Keyframes define only the `from` state and the animations use
+      // `backwards` fill: once finished, no transform is left on the element,
+      // so a fixed-position descendant is never re-anchored (navigation.md §4.1).
+      keyframes: {
+        'fade-in':   { from: { opacity: '0' } },
+        'rise-in':   { from: { opacity: '0', transform: 'translateY(8px)' } },
+        'sheet-up':  { from: { transform: 'translateY(100%)' } },
+        'dialog-in': { from: { opacity: '0', transform: 'scale(0.96)' } },
+        'bar-grow':  { from: { transform: 'scaleX(0)' } },
+        pop: {
+          '0%':  { transform: 'scale(0.9)' },
+          '55%': { transform: 'scale(1.08)' },
+        },
+      },
+      animation: {
+        'fade-in':   'fade-in var(--motion-base) var(--ease-enter) backwards',
+        'rise-in':   'rise-in var(--motion-slow) var(--ease-enter) backwards',
+        'sheet-up':  'sheet-up var(--motion-slow) var(--ease-enter) backwards',
+        'dialog-in': 'dialog-in var(--motion-base) var(--ease-enter) backwards',
+        'bar-grow':  'bar-grow var(--motion-slow) var(--ease-enter) backwards',
+        pop:         'pop var(--motion-slow) var(--ease-enter) backwards',
+      },
       fontFamily: {
         cinzel: ['Cinzel', 'serif'],
         rajdhani: ['Rajdhani', 'sans-serif'],
