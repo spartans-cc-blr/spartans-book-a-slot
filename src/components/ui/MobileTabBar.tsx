@@ -202,7 +202,7 @@ export function MobileTabBar(props: MobileTabBarProps) {
                   <>
                     <SectionLabel t={t}>Admin</SectionLabel>
                     <SheetLink t={t} href="/schedule" icon={<CalendarIcon />} label="Schedule" active={activePage === 'schedule'} onNavigate={() => setMoreOpen(false)} />
-                    <Link href="/admin" onClick={() => setMoreOpen(false)}
+                    <Link href="/admin" data-vt onClick={() => setMoreOpen(false)}
                       className="flex items-center gap-3 py-2.5 px-2.5 -mx-2.5 rounded-lg"
                       style={{ background: t.crimsonRowBg }}>
                       <span className="w-8 h-8 rounded-lg flex items-center justify-center flex-none" style={{ background: t.crimsonIconBg, color: t.crimson }}>
@@ -246,7 +246,7 @@ export function MobileTabBar(props: MobileTabBarProps) {
       )}
 
       <nav
-        className="xl:hidden fixed inset-x-0 bottom-0 z-50 pb-[env(safe-area-inset-bottom)]"
+        className="vt-tab-bar xl:hidden fixed inset-x-0 bottom-0 z-50 pb-[env(safe-area-inset-bottom)]"
         style={{ background: t.navBg, borderTop: `1px solid ${t.navBorder}`, ...FIXED_LAYER_STYLE }}
       >
         <div className="h-16 flex items-stretch">
@@ -299,7 +299,7 @@ function isAdminOrGcHighlighted(activePage?: string) {
 
 function Tab({ t, href, icon, label, active }: { t: Tokens; href: string; icon: React.ReactNode; label: string; active?: boolean }) {
   return (
-    <Link href={href} className="press flex-1 flex flex-col items-center justify-center gap-1 relative" style={{ color: active ? t.accent : t.inactive }}>
+    <Link href={href} data-vt className="press flex-1 flex flex-col items-center justify-center gap-1 relative" style={{ color: active ? t.accent : t.inactive }}>
       {active && <span className="absolute top-1.5 w-[18px] h-[3px] rounded-full" style={{ background: t.accent }} />}
       {icon}
       <span className="font-rajdhani text-[9.5px] font-bold tracking-wide uppercase">{label}</span>
@@ -315,6 +315,7 @@ function SheetLink({ t, href, icon, label, active, onNavigate, muted }: {
     <Link
       href={href}
       onClick={onNavigate}
+      data-vt={external ? undefined : ''}
       target={external ? '_blank' : undefined}
       rel={external ? 'noopener noreferrer' : undefined}
       className="flex items-center gap-3 py-2.5 last:border-b-0"
