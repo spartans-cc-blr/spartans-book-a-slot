@@ -416,7 +416,7 @@ function StatTile({ icon, value, label, tag, tone, href, sublabel }: {
 
   if (href) {
     return (
-      <Link href={href}
+      <Link href={href} data-vt
         className="press-soft rounded-xl p-4 block transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03] active:bg-black/[0.04] dark:active:bg-white/[0.05]"
         style={{ background: 'var(--home-card-bg)', border: '1px solid var(--home-card-border)' }}>
         {content}
@@ -435,7 +435,7 @@ function QuickActionRow({ href, icon, title, subtitle }: {
   href: string; icon: React.ReactNode; title: string; subtitle: string
 }) {
   return (
-    <Link href={href}
+    <Link href={href} data-vt
       className="press-soft flex items-center gap-3 py-3 px-3 -mx-1 rounded-lg transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
       <span className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'var(--home-tile-tint-bg)' }}>
         {icon}
