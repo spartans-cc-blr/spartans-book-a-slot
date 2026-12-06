@@ -2795,3 +2795,13 @@ The first line of each `MatchHistoryCard` on `/matches/history` (`formatDate()` 
 ## 24. Organiser payment recorded on fee apply (added November 2026)
 
 `POST /api/fees/apply` now also records the full match fee as paid to the organiser (`organiser_payments`), and `PATCH` updates it to the corrected base fee. Best-effort via `recordOrganiserPayment()`; it never blocks or fails the fee action. It feeds "Match Fees Paid" on the club balance sheet from 2027. See `finance-balance-sheet.md` §3.
+
+## 25. Incident (6 Dec 2026) — both scorecard pages attributed to the opponent (match 28670130)
+
+**Symptom:** the 4 Dec 2026 match vs NAMMA (booking `819d7cac…`) showed Insights/Batting/Bowling/Commentary (built from ball-by-ball) but no Full Scorecard. `scorecard_uploads` was `synced`, yet `match_stats_cache.batting`/`bowling` were empty. Re-running Scorecard Backfill reproduced it.
+
+**Cause (spartans-python):** `ScorecardExtractor` assigned each of the two scorecard pages to whichever team name appeared first in its top 50 lines, independently. The opponent's name is the short token "NAMMA", which also appears above the Spartans innings heading (the ground/tournament is "Namma Legends …"), so both pages went to NAMMA. In the analytics DB the match had a `match_stats` row and 390 ball-by-ball rows but zero `batting_stats`/`bowling_stats`/`fielding_stats`/`team_list`/`fall_of_wickets` rows, and `opponent_team_list` held both XIs (24 names). No other match since June 2026 shows this shape.
+
+**Fix (spartans-python, branch `claude/blissful-volta-8nvesj`):** `_page_batting_teams()` decides both pages together and never gives both the same team; lines repeated on both pages and lines naming both teams are ignored, and a line starting with a team name beats one that only contains it. Used by team lists, player stats, FOW and extras. Tests in `tests/test_page_team_detection.py`.
+
+**After deploying to Render:** delete the stale `opponent_team_list` rows for `28670130` (the upsert keys on player name, so the 12 Spartans names would otherwise stay), then run Scorecard Backfill for that booking. No Hub code change.
