@@ -30,7 +30,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { createServiceClient } from '@/lib/supabase'
 import type { DashboardBookingRow } from '@/components/admin/DashboardBookingsTabs'
-import { computeNextStep } from '@/lib/matchNextStep'
+import { computeNextStep, effectiveMatchFee } from '@/lib/matchNextStep'
 import { istToday, isCompletedMatch, getSyncedBookingIds } from '@/lib/matchCompletion'
 
 const MONTH_RE = /^(\d{4})-(\d{2})$/
@@ -53,9 +53,9 @@ async function requireAdmin() {
 }
 
 const tournamentSelect = `
-  id, game_date, slot_time, format, status, block_reason, tournament_id, match_id, is_practice, cricheroes_url, opponent_name,
+  id, game_date, slot_time, format, status, block_reason, tournament_id, match_id, is_practice, cricheroes_url, opponent_name, match_fee_override,
   tournament:tournaments!bookings_tournament_id_fkey(
-    id, name, is_practice, captains!tournaments_captain_id_fkey(id, name)
+    id, name, is_practice, match_fee, captains!tournaments_captain_id_fkey(id, name)
   )
 `
 
@@ -156,6 +156,7 @@ export async function GET(req: NextRequest) {
       scorecard_status: sc?.status ?? null,
       fees_reconciled_externally: !!sc?.fees_reconciled_externally,
       needs_reconciliation: !!sc?.needs_reconciliation,
+      effective_fee: effectiveMatchFee(b.match_fee_override, b.tournament?.match_fee),
     })
     return {
     id:                 b.id,

@@ -51,6 +51,13 @@ Tabs: **Upcoming**, **Needs action**, **Past**.
   admin action (`post-match-scorecard.md` §6); the chip only links to the
   existing flow (`/admin/bookings/[id]?action=fees` for fees, the edit page's
   Post-Match panel otherwise).
+- **Zero-fee matches (December 2026):** `computeNextStep()` also takes the
+  effective fee (`effectiveMatchFee()`: `bookings.match_fee_override ??
+  tournaments.match_fee`, the `/api/fees/apply` precedence). A fee of exactly
+  0 means there is nothing to apply, so no `Apply fee` step. Keyed off the fee,
+  not `stage_type`, because not every knockout is fee-free: set the booking's
+  match fee override to 0 for one that is. A fee that isn't set at all (null)
+  is still flagged, so a forgotten fee doesn't disappear.
 - The separate "Apply Match Fee" button was replaced by the chip; "Edit" stays.
 
 ### 2.1 Upcoming vs past — same rule as /fixtures (October 2026)

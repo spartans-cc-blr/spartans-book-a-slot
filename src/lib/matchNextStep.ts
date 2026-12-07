@@ -19,6 +19,19 @@ export interface NextStepInput {
   scorecard_status:           string | null   // scorecard_uploads.status, null = no row
   fees_reconciled_externally: boolean
   needs_reconciliation:       boolean
+  // bookings.match_fee_override ?? tournaments.match_fee (same precedence as
+  // /api/fees/apply). 0 = explicitly no fee for this match, so there is
+  // nothing to apply. null/undefined = no fee set: still flagged, so a
+  // forgotten fee isn't hidden.
+  effective_fee?:             number | null
+}
+
+/** Same precedence as /api/fees/apply: the booking's override, else the tournament's fee. */
+export function effectiveMatchFee(
+  matchFeeOverride: number | null | undefined,
+  tournamentMatchFee: number | null | undefined,
+): number | null {
+  return matchFeeOverride ?? tournamentMatchFee ?? null
 }
 
 export function computeNextStep(b: NextStepInput): NextStep | null {
@@ -28,9 +41,11 @@ export function computeNextStep(b: NextStepInput): NextStep | null {
   if (b.needs_reconciliation) return { kind: 'flagged', label: 'Stats flagged' }
   if (b.scorecard_status === 'fees_applied') return null
   if (b.scorecard_status === 'synced') {
-    // Practice games and matches whose fee was collected outside the Hub
-    // never owe an Apply Fee step.
+    // Practice games, matches whose fee was collected outside the Hub, and
+    // matches with an explicit zero fee never owe an Apply Fee step. Keyed
+    // off the fee itself, not stage_type: not every knockout is fee-free.
     if (b.is_practice || b.fees_reconciled_externally) return null
+    if (b.effective_fee === 0) return null
     return { kind: 'fee_due', label: 'Apply fee' }
   }
   if (b.scorecard_status === 'parsed') return { kind: 'awaiting_sync', label: 'Sync stats' }

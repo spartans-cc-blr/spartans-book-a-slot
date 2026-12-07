@@ -10,7 +10,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { createServiceClient } from '@/lib/supabase'
 import type { DashboardBookingRow } from '@/components/admin/DashboardBookingsTabs'
-import { computeNextStep, NEEDS_ACTION_DAYS } from '@/lib/matchNextStep'
+import { computeNextStep, effectiveMatchFee, NEEDS_ACTION_DAYS } from '@/lib/matchNextStep'
 import { istToday, isCompletedMatch } from '@/lib/matchCompletion'
 
 export async function GET() {
@@ -24,9 +24,9 @@ export async function GET() {
   const { data: bookings, error } = await supabase
     .from('bookings')
     .select(`
-      id, game_date, slot_time, format, status, block_reason, match_id, is_practice, cricheroes_url,
+      id, game_date, slot_time, format, status, block_reason, match_id, is_practice, cricheroes_url, match_fee_override,
       tournament:tournaments!bookings_tournament_id_fkey(
-        id, name, is_practice, captains!tournaments_captain_id_fkey(id, name)
+        id, name, is_practice, match_fee, captains!tournaments_captain_id_fkey(id, name)
       )
     `)
     .eq('status', 'confirmed')
@@ -56,6 +56,7 @@ export async function GET() {
       scorecard_status: s?.status ?? null,
       fees_reconciled_externally: !!s?.fees_reconciled_externally,
       needs_reconciliation: !!s?.needs_reconciliation,
+      effective_fee: effectiveMatchFee(b.match_fee_override, b.tournament?.match_fee),
     })
     if (!next) continue
     rows.push({
