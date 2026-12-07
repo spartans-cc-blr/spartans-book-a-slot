@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeNextStep, type NextStepInput } from './matchNextStep'
+import { computeNextStep, effectiveMatchFee, type NextStepInput } from './matchNextStep'
 
 const base: NextStepInput = {
   status: 'confirmed', match_id: '123', is_practice: false,
@@ -21,6 +21,17 @@ describe('computeNextStep', () => {
   it('never asks for a fee on practice or externally-settled games', () => {
     expect(computeNextStep({ ...base, scorecard_status: 'synced', is_practice: true })).toBeNull()
     expect(computeNextStep({ ...base, scorecard_status: 'synced', fees_reconciled_externally: true })).toBeNull()
+  })
+  it('never asks for a fee when the match fee is explicitly zero', () => {
+    expect(computeNextStep({ ...base, scorecard_status: 'synced', effective_fee: 0 })).toBeNull()
+    expect(computeNextStep({ ...base, scorecard_status: 'synced', effective_fee: 1500 })?.kind).toBe('fee_due')
+    // No fee set at all is still flagged, so a forgotten fee isn't hidden
+    expect(computeNextStep({ ...base, scorecard_status: 'synced', effective_fee: null })?.kind).toBe('fee_due')
+  })
+  it('effectiveMatchFee: a zero override wins over the tournament fee', () => {
+    expect(effectiveMatchFee(0, 2000)).toBe(0)
+    expect(effectiveMatchFee(null, 2000)).toBe(2000)
+    expect(effectiveMatchFee(undefined, null)).toBeNull()
   })
   it('flagged stats take priority', () => {
     expect(computeNextStep({ ...base, scorecard_status: 'fees_applied', needs_reconciliation: true })?.kind).toBe('flagged')
