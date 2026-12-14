@@ -238,7 +238,7 @@ hardcoded per page, never read from the URL (so a crafted
 | `src/lib/navHistory.test.ts` | Vitest coverage of the reducer |
 | `src/components/ui/NavHistoryProvider.tsx` | Tracks pathname+search changes, persists to `sessionStorage`, exposes `useCanGoBack()` |
 | `src/app/providers.tsx` | Mounts `NavHistoryProvider` inside `SessionProvider` |
-| `src/components/ui/BackButton.tsx` | The shared control — `router.back()` or fallback `<Link>`; `inline` and `nav` variants |
+| `src/components/ui/BackButton.tsx` | The shared control — `router.back()` or fallback `<Link>`; `inline` and `nav` variants. Since December 2026 `router.back()` goes through `usePageTransitions().back()` and the fallback link carries `data-vt`, so both animate when page transitions are on (`ui-theme.md` "Motion", Phase 3); with the flag off they behave exactly as before |
 | `src/components/ui/SiteNav.tsx` | `back?: SiteNavBack` prop → mobile top-row `BackButton` |
 | The pages listed in §4 steps 4–5 | Each passes its fallback to `SiteNav` and/or renders an inline `BackButton` |
 

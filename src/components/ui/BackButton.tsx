@@ -12,8 +12,8 @@
 // URL — a crafted ?back=https://… can never redirect anyone.
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useCanGoBack } from '@/components/ui/NavHistoryProvider'
+import { usePageTransitions } from '@/components/ui/PageTransitions'
 
 interface BackButtonProps {
   fallbackHref:  string
@@ -25,7 +25,8 @@ interface BackButtonProps {
 }
 
 export function BackButton({ fallbackHref, fallbackLabel, className, variant = 'inline' }: BackButtonProps) {
-  const router = useRouter()
+  // router.back() wrapped in a page transition when Phase 3 is enabled.
+  const transitions = usePageTransitions()
   const canBack = useCanGoBack()
 
   const label = canBack ? 'Back' : fallbackLabel
@@ -38,13 +39,13 @@ export function BackButton({ fallbackHref, fallbackLabel, className, variant = '
 
   if (canBack) {
     return (
-      <button type="button" onClick={() => router.back()} className={cls} aria-label="Go back">
+      <button type="button" onClick={() => transitions.back()} className={cls} aria-label="Go back">
         {glyph}<span>{text}</span>
       </button>
     )
   }
   return (
-    <Link href={fallbackHref} className={cls}>
+    <Link href={fallbackHref} data-vt className={cls}>
       {glyph}<span>{text}</span>
     </Link>
   )

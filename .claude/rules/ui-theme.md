@@ -261,9 +261,9 @@ states, the active tab and the card date; labels and eyebrows use muted text.
 
 ---
 
-## Motion (Phases 1 and 2 added December 2026)
+## Motion (Phases 1–3 added December 2026)
 
-The Hub's motion system. CSS only, no animation library (an extra ~50KB on every page would worsen cold starts, `limitations.md` H-6). The proposal and live demos were shared as an artifact. Phases 1 and 2 are built; Phase 3 (page transitions) is not.
+The Hub's motion system. CSS only, no animation library (an extra ~50KB on every page would worsen cold starts, `limitations.md` H-6). The proposal and live demos were shared as an artifact. All three phases are built; Phase 3 (page transitions) ships behind a flag, off by default.
 
 ### Tokens
 
@@ -313,9 +313,23 @@ Helpers in `src/lib/motion.ts` (client): `usePresence(open, exitMs)` keeps an el
 
 Deliberately left alone: `MatchesSegmentedTabs` and `StatsSegmentedTabs` switch pages, so the new page renders fresh and there is nothing to slide; the theme toggles' inactive buttons have their own backgrounds, so a sliding highlight doesn't fit.
 
-### Not built yet
+### Phase 3 — page transitions (behind a flag)
 
-Phase 3 (optional): page transitions with the View Transitions API, behind a flag after testing on a real iPhone.
+`src/components/ui/PageTransitions.tsx` (mounted in `providers.tsx` inside `NavHistoryProvider`) wraps Next's client-side navigation in the browser's View Transitions API: the old page fades out (`fast`) and the new one fades and rises 8px in (`base`). The top nav and bottom tab bar are captured under their own names (`site-nav`, `tab-bar`) so they stay still while the page underneath changes. Next 14.2 has no built-in support, so the provider calls `document.startViewTransition()` itself and resolves its update callback when `usePathname()`/`useSearchParams()` report the new URL (or after 1.5s, so a cold serverless start never holds the old snapshot longer).
+
+**Flag, off by default:**
+- `NEXT_PUBLIC_PAGE_TRANSITIONS=on` (Vercel env, needs a redeploy) turns it on for everyone.
+- Opening any Hub URL with `?vt=1` turns it on for that device only (localStorage `hub-vt`); `?vt=0` turns it off again and overrides the env flag. Use this to try it on a real iPhone in production first.
+- While on, `<html data-vt="on">` is set; the CSS that names the nav bars for capture only applies then, so with the flag off nothing changes at all.
+- Also requires browser support (Chrome/Android 111+, Safari/iOS 18+) and is skipped under reduced motion. Unsupported browsers navigate normally.
+
+**Opt-in per link:** only `<a data-vt>` links and `BackButton` transition: the bottom-tab links (`Tab`), More-sheet rows (`SheetLink`, internal links only) and its Admin row, Home's stat tiles and Quick Actions, and `BackButton` (its `router.back()` goes through `usePageTransitions().back()`; its fallback link has `data-vt`). A capture-phase click listener calls `preventDefault()` (Next's `<Link>` then skips its own navigation; the link's own `onClick`, e.g. closing the More sheet, still runs) and does `router.push(href)` inside the transition. It is deliberately not global: a `<Link replace>` (Team Record and leaderboard filters) looks like any other `<a>` in the DOM, so a global interceptor would turn replaces into pushes and break back navigation (`features/back-navigation.md` §2). Add `data-vt` only to links that should push.
+
+**Not covered:** the browser/OS back gesture (popstate can't be wrapped), desktop `SiteNav` links, and every other link in the app.
+
+**iOS nav rule:** the animations run on the view-transition pseudo-elements (snapshots), never on a real ancestor of the fixed nav bars. Still, Safari's handling of fixed elements during a view transition hasn't been checked on a device, which is why this is flagged.
+
+**Verified** (Playwright, Chromium, 390px, production build): flag on, a tab tap runs one transition that finishes in ~290ms and Back still works; flag off and reduced motion navigate with no transition; no console errors. An earlier version waited for `requestAnimationFrame` before resolving the update callback, which never fires while the browser is suppressing rendering for the transition, so every navigation hung until Chrome's ~4s DOM-update timeout; it now resolves directly from the route-change effect.
 
 ## Page Content Width (added October 2026)
 

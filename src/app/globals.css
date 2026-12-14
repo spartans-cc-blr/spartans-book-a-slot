@@ -532,3 +532,23 @@
 @media (prefers-reduced-motion: reduce) {
   .confetti { display: none; }
 }
+
+/* ── Page transitions (motion Phase 3) ───────────────────────────────────
+   src/components/ui/PageTransitions.tsx. Only active when the flag sets
+   <html data-vt="on">. The nav bars get their own capture name so they stay
+   put while the page underneath cross-fades. The animations run on the
+   view-transition pseudo-elements (snapshots), never on a real ancestor of
+   the fixed nav, so the iOS detach rule (navigation.md §4.1) is untouched. */
+[data-vt="on"] .vt-site-nav { view-transition-name: site-nav; }
+[data-vt="on"] .vt-tab-bar  { view-transition-name: tab-bar; }
+
+::view-transition-old(root) { animation: vtOut var(--motion-fast) var(--ease-exit) both; }
+::view-transition-new(root) { animation: vtIn var(--motion-base) var(--ease-enter) both; }
+::view-transition-group(site-nav),
+::view-transition-group(tab-bar) { animation: none; }
+::view-transition-old(site-nav), ::view-transition-new(site-nav),
+::view-transition-old(tab-bar),  ::view-transition-new(tab-bar) {
+  animation-duration: var(--motion-fast);
+}
+@keyframes vtOut { to { opacity: 0; } }
+@keyframes vtIn  { from { opacity: 0; transform: translateY(8px); } }

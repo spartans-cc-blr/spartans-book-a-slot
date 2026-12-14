@@ -88,7 +88,7 @@ export function SiteNav({ activePage, mobileTabBarTheme, back }: SiteNavProps) {
     {/* Spacer: the nav is position:fixed (a bare `sticky` failed to pin on
         iPad WebKit), so reserve its height in the document flow. */}
     <div className="h-14" aria-hidden="true" />
-    <nav className="bg-white/95 dark:bg-ink-2/95 backdrop-blur border-b border-[#D4C9B0] dark:border-ink-5 fixed inset-x-0 top-0 z-50 transform-gpu will-change-transform [backface-visibility:hidden] [-webkit-backface-visibility:hidden]">
+    <nav className="vt-site-nav bg-white/95 dark:bg-ink-2/95 backdrop-blur border-b border-[#D4C9B0] dark:border-ink-5 fixed inset-x-0 top-0 z-50 transform-gpu will-change-transform [backface-visibility:hidden] [-webkit-backface-visibility:hidden]">
       <div className="flex items-center px-5 md:px-8 xl:px-6 2xl:px-10 h-14">
         {/* Back — router.back() with in-app history, else the page's parent.
             Shown at every width: an installed PWA on an iPad (≥ md) has no
