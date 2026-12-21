@@ -371,6 +371,7 @@ Primary scheduling record.
 | `stage_type` | text | `league` · `knockout` · NULL (unclassified, treated as league) — structured flag for Team Record's League/Knockout split, set from the admin form (defaults to `league` on a new booking as of September 2026); migration 076 — see `features/team-stats.md` §4 |
 | `opponent_id` | uuid FK | → `opponents.id`, nullable; derived server-side from `opponent_name` via `opponent_aliases` on create/edit, or linked on `/opponents`; migration 077 |
 | `is_practice` | boolean | `NOT NULL DEFAULT false` — per-booking practice-game override, additive to `tournaments.is_practice` (a match counts as practice when either is true); set from the admin form's "🎯 Practice Game" checkbox; migration 078 — see `features/practice-games.md` |
+| `is_one_day` | boolean | `NOT NULL DEFAULT false` — One Day Tournament game; admin form checkbox, backfilled for 2-games-same-day tournaments; Team Record's One Day / Regular filter and split; migration 092 — see `features/team-stats.md` §4.1 |
 | `reserved_until` | timestamptz | 48 hr expiry for `soft_block` |
 | `organiser_name` | text | External organiser (reservations) |
 | `organiser_phone` | text | WhatsApp for expiry warnings |

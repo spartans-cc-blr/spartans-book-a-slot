@@ -196,3 +196,5 @@ access surface.
 ---
 
 *Maintained by: Spartans CC BLR*
+
+> Related (December 2026): a separate per-booking "One Day Tournament" checkbox (`bookings.is_one_day`) sits beside the Practice checkbox — see `team-stats.md` §4.1.

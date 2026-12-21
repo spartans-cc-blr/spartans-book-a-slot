@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import type { Tournament, SlotTime, GameFormat, ValidationResult, RuleCheckItem } from '@/types'
 import { StageTypeToggle } from '@/components/admin/StageTypeToggle'
 import { PracticeToggle } from '@/components/admin/PracticeToggle'
+import { OneDayToggle } from '@/components/admin/OneDayToggle'
 import { RuleCheckStrip, ruleChecksAllPassed } from '@/components/admin/RuleCheckStrip'
 import { opponentFromMatchSlug } from '@/lib/cricheroesMatchUrl'
 import BookingCaptainSelect from '@/components/admin/BookingCaptainSelect'
@@ -101,6 +102,7 @@ function NewBookingForm() {
   // unclassified (e.g. genuinely undecided at creation time).
   const [stageType,  setStageType]  = useState<'' | 'league' | 'knockout'>('league')
   const [isPractice, setIsPractice] = useState(false)
+  const [isOneDay,   setIsOneDay]   = useState(false)
 
   function refreshGrounds() {
     fetch('/api/grounds').then(r => r.json()).then(d => setGrounds(d.grounds ?? []))
@@ -127,6 +129,7 @@ function NewBookingForm() {
     setMatchStage('')
     setStageType('league')
     setIsPractice(false)
+    setIsOneDay(false)
   }, [mode])
 
   useEffect(() => {
@@ -285,6 +288,7 @@ function NewBookingForm() {
           match_stage:    matchStage || null,
           stage_type:     stageType || null,
           is_practice:    isPractice,
+          is_one_day:     isOneDay,
           cricheroes_url: cricHeroesUrl || null,
           match_time:     matchTime || null,
           overrides: Object.entries(overrides).map(([rule, reason]) => ({ rule, reason })),
@@ -578,6 +582,7 @@ function NewBookingForm() {
                   </div>
                   <StageTypeToggle value={stageType} onChange={setStageType} />
                   <PracticeToggle checked={isPractice} onChange={setIsPractice} />
+                  <OneDayToggle checked={isOneDay} onChange={setIsOneDay} />
                   <div>
                     <label className="form-label">Match Start Time</label>
                     <input type="time" value={matchTime}

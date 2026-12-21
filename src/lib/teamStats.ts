@@ -55,7 +55,7 @@ export async function getTeamMatchesUncached(): Promise<TeamMatch[]> {
     .from('bookings')
     .select(`
       id, game_date, slot_time, format, match_id, opponent_name, opponent_id,
-      tournament_id, ground_id, venue, match_stage, stage_type, is_practice,
+      tournament_id, ground_id, venue, match_stage, stage_type, is_practice, is_one_day,
       tournament:tournaments!bookings_tournament_id_fkey(id, name, is_practice, total_league_games, pitch_type),
       ground:grounds!bookings_ground_id_fkey(id, name),
       opponent:opponents!bookings_opponent_id_fkey(id, name, is_marquee)
@@ -159,6 +159,7 @@ export async function getTeamMatchesUncached(): Promise<TeamMatch[]> {
       // pitchType comment.
       pitchType:      tournament?.pitch_type ?? null,
       stageType:      b.stage_type === 'knockout' ? 'knockout' : b.stage_type === 'league' ? 'league' : null,
+      isOneDay:       !!b.is_one_day,
       matchStage:     b.match_stage ?? null,
       tossWon,
       tossDecision,

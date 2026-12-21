@@ -50,6 +50,9 @@ export interface TeamMatch {
   // features/team-stats.md §6.
   pitchType:      PitchType | null
   stageType:      StageType | null
+  // bookings.is_one_day (migration 092) — a one-day tournament game.
+  // Independent of stageType and isPractice. See features/team-stats.md §4.1.
+  isOneDay:       boolean
   matchStage:     string | null
   // From the analytics DB's match_stats.toss_won/toss_decision (100%
   // coverage on every synced match at the time of writing). battedFirst is
@@ -85,6 +88,7 @@ export type InningsFilter = 'defending' | 'chasing'
 export type StageFilter = 'league' | 'knockout'
 export type TossFilter = 'won' | 'lost'
 export type PitchFilter = PitchType
+export type EventFilter = 'oneday' | 'regular'
 
 // Every dimension the page can split by is also filterable (added
 // September 2026, see features/team-stats.md §3.2) — that's what makes a
@@ -105,6 +109,7 @@ export interface TeamFilters {
   innings?:        InningsFilter[]
   toss?:           TossFilter[]
   stage?:          StageFilter[]
+  event?:          EventFilter[]
   includePractice?: boolean
 }
 
@@ -124,6 +129,10 @@ export function captainKey(m: Pick<TeamMatch, 'captainId'>): string {
 
 export function effectiveStage(m: Pick<TeamMatch, 'stageType'>): StageType {
   return m.stageType === 'knockout' ? 'knockout' : 'league'
+}
+
+export function eventType(m: Pick<TeamMatch, 'isOneDay'>): EventFilter {
+  return m.isOneDay ? 'oneday' : 'regular'
 }
 
 export function applyFilters(matches: TeamMatch[], f: TeamFilters): TeamMatch[] {
@@ -153,6 +162,7 @@ export function applyFilters(matches: TeamMatch[], f: TeamFilters): TeamMatch[] 
       if (!val || !f.toss.includes(val)) return false
     }
     if (f.stage && f.stage.length > 0 && !f.stage.includes(effectiveStage(m))) return false
+    if (f.event && f.event.length > 0 && !f.event.includes(eventType(m))) return false
     return true
   })
 }
@@ -234,7 +244,7 @@ export interface SplitRow extends Summary {
 
 export type SplitDimension =
   | 'tournament' | 'ground' | 'pitch' | 'opponent' | 'format' | 'stage'
-  | 'innings' | 'toss' | 'year' | 'month' | 'captain' | 'slot'
+  | 'innings' | 'toss' | 'year' | 'month' | 'captain' | 'slot' | 'event'
 
 export const SPLIT_LABEL: Record<SplitDimension, string> = {
   tournament: 'Tournament',
@@ -243,6 +253,7 @@ export const SPLIT_LABEL: Record<SplitDimension, string> = {
   opponent:   'Opponent',
   format:     'Format',
   stage:      'League / Knockout',
+  event:      'One Day / Regular',
   innings:    'Defending / Chasing',
   toss:       'Toss',
   year:       'Year',
@@ -283,6 +294,8 @@ function groupsFor(m: TeamMatch, dim: SplitDimension): { key: string; label: str
       return [{ key: m.format ?? 'unknown', label: m.format ?? 'Unknown' }]
     case 'stage':
       return [{ key: effectiveStage(m), label: effectiveStage(m) === 'knockout' ? 'Knockout' : 'League' }]
+    case 'event':
+      return [{ key: eventType(m), label: m.isOneDay ? 'One Day tournaments' : 'Regular tournaments' }]
     case 'innings':
       if (m.battedFirst === null) return []
       return m.battedFirst

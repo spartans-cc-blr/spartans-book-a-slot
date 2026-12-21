@@ -199,7 +199,7 @@ export default async function TeamStatsPage({ searchParams }: { searchParams?: T
         </section>
 
         <p className="font-rajdhani text-xs text-[var(--stats-text-muted)] dark:text-zinc-500 text-center mt-8 px-4">
-          Covers every confirmed Hub booking whose CricHeroes scorecard has synced. Win % excludes no-results. Defending/chasing and toss splits come from the scorecard&rsquo;s toss line; League/Knockout from the booking&rsquo;s stage flag (unclassified games count as league); Pitch Type from the ground&rsquo;s own classification, set on Grounds by a wrangler/admin (unclassified grounds group under &ldquo;Not set&rdquo;). Practice games are excluded unless the &ldquo;Practice games&rdquo; filter is added.
+          Covers every confirmed Hub booking whose CricHeroes scorecard has synced. Win % excludes no-results. Defending/chasing and toss splits come from the scorecard&rsquo;s toss line; League/Knockout from the booking&rsquo;s stage flag (unclassified games count as league); One Day/Regular from the booking&rsquo;s One Day Tournament checkbox; Pitch Type from the ground&rsquo;s own classification, set on Grounds by a wrangler/admin (unclassified grounds group under &ldquo;Not set&rdquo;). Practice games are excluded unless the &ldquo;Practice games&rdquo; filter is added.
         </p>
         </TeamFilterShell>
       </div>

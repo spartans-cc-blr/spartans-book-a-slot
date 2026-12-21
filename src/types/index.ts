@@ -121,6 +121,8 @@ export interface Booking {
   // umbrella tournament. See isPracticeMatch() below and
   // features/practice-games.md.
   is_practice?: boolean
+  // bookings.is_one_day (migration 092) — one-day tournament game; Team Record filter/split
+  is_one_day?: boolean
   match_time?: string | null
   opponent_name?: string | null
   // Canonical opponent (migration 077) — resolved from opponent_name via

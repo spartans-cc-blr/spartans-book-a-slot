@@ -64,6 +64,7 @@ export function MatchList({ matches, showOpponent = true }: { matches: TeamMatch
             <span className="font-rajdhani text-sm font-semibold text-[var(--stats-text)] dark:text-parchment flex-1 min-w-[10rem] truncate">
               {showOpponent ? `vs ${m.opponentLabel}` : (m.tournamentName ?? '—')}
               {m.stageType === 'knockout' && <span className="ml-1.5 text-[10px] font-bold tracking-wide uppercase text-[var(--stats-accent)] dark:text-gold">KO</span>}
+              {m.isOneDay && <span className="ml-1.5 text-[10px] font-bold tracking-wide uppercase text-[var(--stats-accent)] dark:text-gold">1-day</span>}
               {m.isPractice && <span className="ml-1.5 text-[10px] font-bold tracking-wide uppercase text-[var(--stats-text-faint)] dark:text-zinc-600">practice</span>}
             </span>
             <span className="font-rajdhani text-xs text-[var(--stats-text-2)] dark:text-zinc-400 tabular-nums">
