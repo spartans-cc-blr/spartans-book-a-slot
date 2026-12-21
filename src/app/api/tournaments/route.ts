@@ -43,11 +43,14 @@ export async function POST(request: Request) {
   const {
     name, organiser_name, organiser_contact, ball_type = 'red', ground_id,
     total_league_games, cricheroes_points_table_url, match_fee, captain_id,
-    intended_formats, tentative_start_date, pitch_type,
+    intended_formats, tentative_start_date, pitch_type, is_one_day,
   } = safeBody
   if (!name?.trim()) return NextResponse.json({ error: 'name is required' }, { status: 400 })
   if (!isValidPitchType(pitch_type)) {
     return NextResponse.json({ error: 'pitch_type must be Matted, Astro or Turf' }, { status: 400 })
+  }
+  if (is_one_day != null && typeof is_one_day !== 'boolean') {
+    return NextResponse.json({ error: 'is_one_day must be a boolean' }, { status: 400 })
   }
 
   // vibe-security: verify captain exists and is active if provided
@@ -77,6 +80,7 @@ export async function POST(request: Request) {
       intended_formats: Array.isArray(intended_formats) && intended_formats.length ? intended_formats : null,
       tentative_start_date: tentative_start_date || null,
       pitch_type: pitch_type || null,
+      is_one_day: is_one_day ?? false,
     })
     .select('*, captains!tournaments_captain_id_fkey(id, name, players(cricheroes_url, whatsapp))')
     .single()
@@ -97,6 +101,9 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'pitch_type must be Matted, Astro or Turf' }, { status: 400 })
     }
     updates.pitch_type = updates.pitch_type || null
+  }
+  if ('is_one_day' in updates && typeof updates.is_one_day !== 'boolean') {
+    return NextResponse.json({ error: 'is_one_day must be a boolean' }, { status: 400 })
   }
 
   if ('awaiting_next_stage_since' in updates) {

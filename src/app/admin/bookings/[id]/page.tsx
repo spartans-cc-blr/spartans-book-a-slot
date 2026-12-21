@@ -7,7 +7,6 @@ import { SLOT_TIMES, SLOT_FORMATS, ORGANISER_SELF_SERVICE_REASON, isInformalForm
 import { ScorecardTables } from '@/components/matches/ScorecardTables'
 import { StageTypeToggle } from '@/components/admin/StageTypeToggle'
 import { PracticeToggle } from '@/components/admin/PracticeToggle'
-import { OneDayToggle } from '@/components/admin/OneDayToggle'
 import { BackButton } from '@/components/ui/BackButton'
 import { RuleCheckStrip, ruleChecksAllPassed } from '@/components/admin/RuleCheckStrip'
 import { buildOrganiserWhatsAppUrl, buildCaptainWhatsAppUrl } from '@/lib/bookingNotify'
@@ -228,7 +227,6 @@ function BookingDetailPageInner() {
   const [matchStage,        setMatchStage]        = useState('')
   const [stageType,         setStageType]         = useState<'' | 'league' | 'knockout'>('')
   const [isPractice,        setIsPractice]        = useState(false)
-  const [isOneDay,          setIsOneDay]          = useState(false)
   const [gameDate,          setGameDate]           = useState('')
   const [matchFeeOverride,  setMatchFeeOverride]   = useState<string>('')
 
@@ -304,7 +302,6 @@ function BookingDetailPageInner() {
         setMatchStage(b.match_stage ?? '')
         setStageType((b.stage_type as 'league' | 'knockout' | null) ?? '')
         setIsPractice(!!(b as any).is_practice)
-        setIsOneDay(!!(b as any).is_one_day)
         setMatchFeeOverride((b as any).match_fee_override != null ? String((b as any).match_fee_override) : '')
         // Pre-fill any previously-logged override reason (booking_rule_overrides).
         // The rule-check effect below prunes any entry that isn't actually
@@ -668,7 +665,6 @@ function BookingDetailPageInner() {
         match_stage:     matchStage || null,
         stage_type:      stageType || null,
         is_practice:     isPractice,
-        is_one_day:     isOneDay,
         match_time:      matchTime || null,
         opponent_name:   tournamentId ? (opponentName || null) : null,
         cricheroes_url:  tournamentId ? (cricheroes || null) : null,
@@ -978,7 +974,6 @@ function BookingDetailPageInner() {
                 </div>
                 <StageTypeToggle value={stageType} onChange={setStageType} disabled={feesMode} />
                 <PracticeToggle checked={isPractice} onChange={setIsPractice} disabled={feesMode} />
-                <OneDayToggle checked={isOneDay} onChange={setIsOneDay} disabled={feesMode} />
                 <div>
                   <label className="form-label">CricHeroes URL</label>
                   <input type="text" value={cricheroes} onChange={e => setCricheroes(e.target.value)} disabled={feesMode}

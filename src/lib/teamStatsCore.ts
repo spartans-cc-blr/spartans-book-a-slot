@@ -50,8 +50,8 @@ export interface TeamMatch {
   // features/team-stats.md §6.
   pitchType:      PitchType | null
   stageType:      StageType | null
-  // bookings.is_one_day (migration 092) — a one-day tournament game.
-  // Independent of stageType and isPractice. See features/team-stats.md §4.1.
+  // tournaments.is_one_day (migration 093) — the match belongs to a one-day
+  // tournament. Independent of stageType and isPractice. See features/team-stats.md §4.1.
   isOneDay:       boolean
   matchStage:     string | null
   // From the analytics DB's match_stats.toss_won/toss_decision (100%

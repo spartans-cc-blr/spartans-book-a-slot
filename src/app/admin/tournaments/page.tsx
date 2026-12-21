@@ -33,6 +33,8 @@ type Tournament = {
   // duration, unlike a ground, which can be resurfaced over time. See
   // features/team-stats.md §6.
   pitch_type: PitchType | null
+  // Every game played on one day (festival / holiday cups). See features/team-stats.md §4.1.
+  is_one_day: boolean
 }
 
 const BALL_LABELS = { red: '🔴 Red', white: '⚪ White', pink: '🩷 Pink' }
@@ -50,7 +52,7 @@ export default function AdminTournamentsPage() {
     ball_type: 'white' as 'red'|'white'|'pink', ground_id: '',
     total_league_games: '' as string, match_fee: '' as string, captain_id: '',
     intended_formats: [] as ('T20' | 'T30')[], tentative_start_date: '',
-    pitch_type: '' as PitchType | '',
+    pitch_type: '' as PitchType | '', is_one_day: false,
   })
   const [saving,      setSaving]      = useState(false)
   const [error,       setError]       = useState('')
@@ -81,6 +83,7 @@ export default function AdminTournamentsPage() {
       intended_formats: t.intended_formats ?? [],
       tentative_start_date: t.tentative_start_date ?? '',
       pitch_type: t.pitch_type,
+      is_one_day: t.is_one_day,
     })
     setError('')
   }
@@ -151,7 +154,7 @@ export default function AdminTournamentsPage() {
         name: '', organiser_name: '', organiser_contact: '', ball_type: 'white',
         ground_id: '', total_league_games: '', cricheroes_points_table_url: '',
         match_fee: '', captain_id: '', intended_formats: [], tentative_start_date: '',
-        pitch_type: '',
+        pitch_type: '', is_one_day: false,
       })
     } else {
       const d = await res.json().catch(() => ({}))
@@ -279,6 +282,12 @@ export default function AdminTournamentsPage() {
                 Record filter/split. Not meaningful for a practice tournament.
               </p>
             </div>
+            <div className="flex items-start gap-2 pt-1">
+                <input type="checkbox" id="one-day-add" checked={addForm.is_one_day} onChange={e => setAddForm(f => ({ ...f, is_one_day: e.target.checked }))} className="mt-1 accent-gold" />
+                <label htmlFor="one-day-add" className="font-rajdhani text-sm text-[#57534E] dark:text-zinc-400">
+                  ☀️ One Day Tournament — every game is played on a single day (festival / holiday cups). Feeds Team Record&apos;s One Day / Regular filter and split.
+                </label>
+              </div>
             <div>
               <label className="form-label">Organiser Fee (₹ total per match)</label>
               <input
@@ -435,6 +444,12 @@ export default function AdminTournamentsPage() {
                             This tournament's own playing surface, for the Team Record filter/split.
                           </p>
                         </div>
+                        <div className="flex items-start gap-2 pt-1">
+                <input type="checkbox" id={`one-day-${t.id}`} checked={editForm.is_one_day ?? false} onChange={e => setEditForm(f => ({ ...f, is_one_day: e.target.checked }))} className="mt-1 accent-gold" />
+                <label htmlFor={`one-day-${t.id}`} className="font-rajdhani text-sm text-[#57534E] dark:text-zinc-400">
+                  ☀️ One Day Tournament — every game is played on a single day (festival / holiday cups). Feeds Team Record&apos;s One Day / Regular filter and split.
+                </label>
+              </div>
                         <div>
                           <label className="form-label">Organiser Fee (₹ total per match)</label>
                           <input
@@ -482,7 +497,7 @@ export default function AdminTournamentsPage() {
                     </td>
                   ) : (
                     <>
-                      <td className="px-4 py-3 font-rajdhani font-semibold text-sm text-[#1C1917] dark:text-parchment max-w-[180px] truncate">{t.name}</td>
+                      <td className="px-4 py-3 font-rajdhani font-semibold text-sm text-[#1C1917] dark:text-parchment max-w-[180px] truncate">{t.name}{t.is_one_day && <span className="ml-1.5 text-[10px] font-bold tracking-wide uppercase text-amber-700 dark:text-gold">1-day</span>}</td>
                       <td className="px-4 py-3 font-rajdhani text-sm text-[#57534E] dark:text-zinc-400">
                         {t.captains?.name ?? <span className="text-[#78716C] dark:text-zinc-600">—</span>}
                       </td>

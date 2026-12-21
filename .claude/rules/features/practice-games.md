@@ -197,4 +197,4 @@ access surface.
 
 *Maintained by: Spartans CC BLR*
 
-> Related (December 2026): a separate per-booking "One Day Tournament" checkbox (`bookings.is_one_day`) sits beside the Practice checkbox — see `team-stats.md` §4.1.
+> Related (December 2026): a "One Day Tournament" flag exists at the tournament level (`tournaments.is_one_day`, set on `/admin/tournaments`), not per booking — see `team-stats.md` §4.1.
