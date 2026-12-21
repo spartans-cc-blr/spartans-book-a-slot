@@ -24,6 +24,8 @@ function matchTimeLabel(t: string): string {
   return `${hour12}${m > 0 ? `:${String(m).padStart(2, '0')}` : ''} ${h >= 12 ? 'PM' : 'AM'}`
 }
 
+const NOTIFY_BUDGET_MS = 12000
+
 export async function notifyNewMatchBooked(bookingId: string): Promise<NewMatchPushResult> {
   const done = (r: NewMatchPushResult) => {
     console.log(`[new-match-notify] booking ${bookingId}: sent=${r.sent} failed=${r.failed} (${r.note})`)
@@ -69,7 +71,16 @@ export async function notifyNewMatchBooked(bookingId: string): Promise<NewMatchP
       body: `${t?.name ?? 'Match'} · ${b.format ?? ''}${vs} — ${when}. Mark your availability!`.replace(/\s+·\s+—/, ' —'),
       url: `/fixtures/${b.id}`,
     }
-    const outcomes = await Promise.allSettled(recipients.map(id => sendPushToPlayer(id, payload)))
+    // Bounded so a slow push service can never stall the booking save that
+    // awaits this (bookings routes, maxDuration 30s).
+    const sends = Promise.allSettled(recipients.map(id => sendPushToPlayer(id, payload)))
+    const outcomes = await Promise.race([
+      sends,
+      new Promise<null>(resolve => setTimeout(() => resolve(null), NOTIFY_BUDGET_MS)),
+    ])
+    if (outcomes === null) {
+      return done({ sent: 0, failed: 0, note: `${recipients.length} recipients; stopped waiting after ${NOTIFY_BUDGET_MS / 1000}s (sends may still arrive)` })
+    }
     let sent = 0, failed = 0
     const codes = new Set<string>()
     for (const o of outcomes) {

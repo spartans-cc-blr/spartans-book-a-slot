@@ -1,5 +1,6 @@
 'use client'
 
+import { readJsonSafe, UNCERTAIN_SAVE_MESSAGE } from '@/lib/readJsonSafe'
 import { useState, useEffect, useCallback, Suspense } from 'react'
 import { useRouter, useParams, useSearchParams } from 'next/navigation'
 import type { Booking, GameFormat, SlotTime, RuleCheckItem } from '@/types'
@@ -653,7 +654,9 @@ function BookingDetailPageInner() {
     // click would re-log an identical row for a rule the admin already
     // explained on a previous save.
     const overridesToLog = Object.entries(overrides).filter(([rule, reason]) => loggedOverrides[rule] !== reason)
-    const res = await fetch(`/api/bookings/${id}`, {
+    let res: Response
+    try {
+    res = await fetch(`/api/bookings/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -682,6 +685,12 @@ function BookingDetailPageInner() {
         ...extraFields,
       }),
     })
+    } catch {
+      // Network drop or the connection closed before a response arrived.
+      setSaveError(UNCERTAIN_SAVE_MESSAGE)
+      setSaving(false)
+      return false
+    }
     if (res.ok) {
       if (overridesToLog.length > 0) {
         setLoggedOverrides(prev => ({ ...prev, ...Object.fromEntries(overridesToLog) }))
@@ -691,8 +700,8 @@ function BookingDetailPageInner() {
       setSaving(false)
       return true
     }
-    const d = await res.json()
-    setSaveError(d.error ?? 'Something went wrong.')
+    const d = await readJsonSafe(res)
+    setSaveError(d.error ?? (res.status >= 500 ? UNCERTAIN_SAVE_MESSAGE : 'Something went wrong.'))
     setSaving(false)
     return false
   }
