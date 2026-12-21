@@ -73,7 +73,12 @@ export function validateBooking(
   tournamentName: string,
   thisTournamentCaptainId: string | null = null,
   overriddenRules: Set<string> = new Set(),
-  captainFutureAvailability: CaptainFutureAvailabilityRow[] = []
+  captainFutureAvailability: CaptainFutureAvailabilityRow[] = [],
+  // tournaments.is_one_day of the candidate booking's tournament. A one-day
+  // cup plays its games back to back on one date, so R5 is not checked
+  // between two games of that same tournament (other tournaments' games on
+  // the same day still count). See features/team-stats.md §4.1.
+  thisTournamentIsOneDay = false
 ): ValidationResult {
   // T10/T25 are rare, informal, admin-only quick games — they never go
   // through R1-R7 at all (no weekend cap, no clash checks, no knockout-day
@@ -145,7 +150,11 @@ export function validateBooking(
   }
 
   // ── R5/R6: Time overlap rules ────────────────────────────────
-  const sameDayActive = active.filter(b => b.game_date === booking.game_date && b.status === 'confirmed')
+  const sameDayConfirmed = active.filter(b => b.game_date === booking.game_date && b.status === 'confirmed')
+  // R5 ignores the tournament's own games when it is a one-day tournament.
+  const sameDayActive = thisTournamentIsOneDay
+    ? sameDayConfirmed.filter(b => b.tournament_id !== booking.tournament_id)
+    : sameDayConfirmed
 
   // ── NEW: T20 at 10:30 blocks the entire day ──────────────────
   // If a T20 at 10:30 already exists, no other slot can be booked that day.
@@ -214,14 +223,14 @@ export function validateBooking(
 
   // ── Pre-existing R6: Any game at 12:30 blocks 10:30 and 14:30 ──
   if (booking.slot_time === '10:30' || booking.slot_time === '14:30') {
-    if (sameDayActive.find(b => b.slot_time === '12:30')) {
+    if (sameDayConfirmed.find(b => b.slot_time === '12:30')) {
       errors.push({ rule: 'R6', message: `A game at 12:30 conflicts with the ${booking.slot_time} slot.` })
     }
   }
 
   // ── Pre-existing R6: T20 at 14:30 blocks 12:30 ───────────────
   if (booking.slot_time === '12:30') {
-    if (sameDayActive.find(b => b.slot_time === '14:30' && b.format === 'T20')) {
+    if (sameDayConfirmed.find(b => b.slot_time === '14:30' && b.format === 'T20')) {
       errors.push({ rule: 'R6', message: `A T20 game at 14:30 conflicts with the 12:30 slot.` })
     }
   }

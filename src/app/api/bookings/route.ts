@@ -9,6 +9,11 @@ import { GAME_DATE_REGEX, bookingRuleOverridesSchema } from '@/lib/schemas'
 import { notifyNewMatchBooked } from '@/lib/newMatchNotify'
 import type { CreateBookingRequest } from '@/types'
 
+// Saving a confirmed match also sends the new-match push (bounded to ~12s in
+// notifyNewMatchBooked). Hobby's 10s default was too short and cut the
+// request off after the booking was already written.
+export const maxDuration = 30
+
 
 
 // ── GET /api/bookings ─────────────────────────────────────────────
@@ -101,7 +106,7 @@ export async function POST(req: NextRequest) {
       .neq('status', 'cancelled'),
     supabase
       .from('tournaments')
-      .select('id, name, captain_id, ground_id, captains!tournaments_captain_id_fkey(id, name, player_id)')
+      .select('id, name, captain_id, ground_id, is_one_day, captains!tournaments_captain_id_fkey(id, name, player_id)')
       .eq('id', tournament_id)
       .single(),
   ])
@@ -161,7 +166,8 @@ export async function POST(req: NextRequest) {
     tournament.name,
     tournament.captain_id ?? null,
     overriddenRules,
-    captainFutureAvailability ?? []
+    captainFutureAvailability ?? [],
+    !!(tournament as any).is_one_day
   )
 
   if (!result.valid) {

@@ -597,7 +597,7 @@ All rules live in `src/lib/validation.ts`. Called from both the API (on save) an
 | R2 | Captain Conflict | Warning (overridable) | Captain leading another tournament is already booked this weekend |
 | R3 | Tournament Monthly Limit | Error | Max 2 confirmed games per tournament per calendar month |
 | R4 | No Duplicate Slot | Error | Same `game_date` + `slot_time` cannot be double-booked |
-| R5 | T30 Format Clash | Error | T30 at 07:30 blocks 10:30; T20 at 10:30 blocks 12:30 |
+| R5 | T30 Format Clash | Error | T30 at 07:30 blocks 10:30; T20 at 10:30 blocks 12:30. Not checked between two games of the same one-day tournament (`tournaments.is_one_day`) — see `features/team-stats.md` §4.1 |
 | R6 | 12:30 Overlap | Error | Any game at 12:30 blocks 10:30 and 14:30; T20 at 14:30 blocks 12:30 |
 | R7 | Knockout Day Priority | Warning when placing the knockout hold itself; Error otherwise (overridable) | Once a booking on a date carries the Knockout `block_reason`, no other booking may take a slot at or before it that day — see `features/knockout-day-protection.md` |
 | R8 | Captain Unavailable For This Slot | Warning (never blocking) | Tournament's leading captain has marked `player_future_availability` response `L` for this exact `game_date`+`slot_time` — see `features/player-future-availability.md` |

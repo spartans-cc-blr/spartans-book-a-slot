@@ -502,6 +502,18 @@ function AdminSlot({ date, slot, weekendFull, variant }: {
   }
 
   const note = slot.status === 'clash' ? 'Play in progress' : '—'
+  // A clash slot can still take the next game of the same one-day tournament
+  // (R5 is skipped between its own games). Booking is still validated
+  // server-side, so this only opens the form. See features/team-stats.md §4.1.
+  if (slot.status === 'clash') {
+    return (
+      <Link href={`/admin/bookings/new?${qs}`} title="R5 doesn't apply between games of the same one-day tournament"
+        className={`${base} items-center bg-white dark:bg-ink-3 border-[#D4C9B0] dark:border-ink-5 hover:border-amber-400 transition-colors`}>
+        <span className="font-rajdhani text-[10px] text-[#78716C] dark:text-zinc-600 text-center w-full opacity-70">{note}</span>
+        <span className="font-rajdhani text-[9px] font-bold uppercase tracking-wider text-amber-700 dark:text-gold text-center w-full">＋ One-day cup</span>
+      </Link>
+    )
+  }
   return (
     <div className={`${base} items-center bg-white dark:bg-ink-3 border-[#D4C9B0] dark:border-ink-5 opacity-70`}>
       <span className="font-rajdhani text-[10px] text-[#78716C] dark:text-zinc-600 text-center w-full">{note}</span>
