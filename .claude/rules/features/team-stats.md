@@ -889,6 +889,19 @@ needed, add one later the way Practice has one.
   multi-select) and as a Split by / Then by option, open to every viewer.
   Matches in a split row carry a "1-day" tag. Practice games stay excluded
   unless the Practice filter is added.
+- **Booking rules — R5 skipped within a one-day tournament (added December
+  2026).** A one-day cup plays its games back to back on one date (e.g. 07:30
+  and 10:30 T20), which R5 (same-day time-overlap / no back-to-back) would
+  block. `validateBooking()` takes an 8th argument, `thisTournamentIsOneDay`;
+  when true, R5 ignores same-day bookings of that *same* tournament. Games of
+  any other tournament on that day still trigger R5, and R1, R3, R4, R6, R7
+  and R8 are unchanged. Passed from `/api/validate`, `POST /api/bookings` and
+  `/api/soft-blocks` (each reads `tournaments.is_one_day`); the organiser
+  self-service suggestion engine doesn't pass it (one-day cups aren't booked
+  that way). In the admin calendar a clash slot ("Play in progress") now
+  links to the booking form ("＋ One-day cup"); the server still rejects it
+  unless the chosen tournament is one-day and the clash is with its own game.
+  Tests: `src/lib/validation.test.ts`.
 - Not used anywhere else yet. Availability Patterns' Holiday day type
   (`holidays.ts`) still uses its own date-based rule.
 

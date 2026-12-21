@@ -37,7 +37,7 @@ if (!user?.isAdmin) return NextResponse.json({ error: 'Unauthorised' }, { status
           .neq('status', 'cancelled'),
     supabase
       .from('tournaments')
-      .select('id, name, captain_id, captains!tournaments_captain_id_fkey(id, name, player_id)')
+      .select('id, name, captain_id, is_one_day, captains!tournaments_captain_id_fkey(id, name, player_id)')
       .eq('id', tournament_id)
       .single(),
   ])
@@ -75,7 +75,8 @@ if (!user?.isAdmin) return NextResponse.json({ error: 'Unauthorised' }, { status
     tournamentName,
     thisTournamentCaptainId,
     new Set(),
-    captainFutureAvailability ?? []
+    captainFutureAvailability ?? [],
+    !!(tournament as any)?.is_one_day
   )
 
   return NextResponse.json(result)

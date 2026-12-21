@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
       .neq('status', 'cancelled'),
     supabase
       .from('tournaments')
-      .select('id, name, captain_id, ground_id, captains!tournaments_captain_id_fkey(id, name, player_id)')
+      .select('id, name, captain_id, ground_id, is_one_day, captains!tournaments_captain_id_fkey(id, name, player_id)')
       .eq('id', tournament_id)
       .single(),
   ])
@@ -161,7 +161,8 @@ export async function POST(req: NextRequest) {
     tournament.name,
     tournament.captain_id ?? null,
     overriddenRules,
-    captainFutureAvailability ?? []
+    captainFutureAvailability ?? [],
+    !!(tournament as any).is_one_day
   )
 
   if (!result.valid) {
