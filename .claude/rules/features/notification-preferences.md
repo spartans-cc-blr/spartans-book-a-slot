@@ -55,6 +55,8 @@ logs it as `[new-match-notify] ...` in the server log, and `POST /api/bookings` 
 include it as `new_match_push` in the response, so a silent miss can be diagnosed. The message shows the
 match start time, not the reporting time.
 
+**Bounded so it can't hang a save (December 2026).** Saving the two Christmas Cup bookings showed the booking was written but the admin page stayed on "Saving…": the route awaits this push, web-push had no timeout, the route had Hobby's 10s default, and the page threw on the resulting HTML error. Now each push has a 6s timeout (`PUSH_TIMEOUT_MS` in `webpush.ts`), the whole fan-out stops waiting after 12s (`NOTIFY_BUDGET_MS`; the note says so, and sends already in flight may still arrive), both booking routes set `maxDuration = 30`, and the admin booking forms read error responses with `readJsonSafe()` and a try/catch, showing "the booking may already be saved — check the calendar" instead of hanging.
+
 Audience: everyone with a push subscription, minus expelled players, minus anyone who muted
 `newmatch` or unfollowed that tournament. **All tournaments are followed by default**, including
 new ones. Deep link: `/fixtures/<booking id>`.

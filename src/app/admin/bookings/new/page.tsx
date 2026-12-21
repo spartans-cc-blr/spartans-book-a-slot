@@ -1,5 +1,6 @@
 'use client'
 
+import { readJsonSafe, UNCERTAIN_SAVE_MESSAGE } from '@/lib/readJsonSafe'
 import { Suspense, useState, useEffect, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { Tournament, SlotTime, GameFormat, ValidationResult, RuleCheckItem } from '@/types'
@@ -268,6 +269,7 @@ function NewBookingForm() {
     setSubmitting(true)
     setSubmitError('')
 
+    try {
     if (mode === 'confirmed') {
       const res = await fetch('/api/bookings', {
         method: 'POST',
@@ -293,8 +295,8 @@ function NewBookingForm() {
       if (res.ok) {
         router.push(doneHref('booked'))
       } else {
-        const d = await res.json()
-        setSubmitError(d.errors?.[0]?.message ?? d.error ?? 'Something went wrong.')
+        const d = await readJsonSafe(res)
+        setSubmitError(d.errors?.[0]?.message ?? d.error ?? (res.status >= 500 ? UNCERTAIN_SAVE_MESSAGE : 'Something went wrong.'))
         setSubmitting(false)
       }
     } else {
@@ -314,10 +316,15 @@ function NewBookingForm() {
       if (res.ok) {
         router.push(doneHref('reserved'))
       } else {
-        const d = await res.json()
-        setSubmitError(d.error ?? 'Something went wrong.')
+        const d = await readJsonSafe(res)
+        setSubmitError(d.error ?? (res.status >= 500 ? UNCERTAIN_SAVE_MESSAGE : 'Something went wrong.'))
         setSubmitting(false)
       }
+    }
+    } catch {
+      // Network drop or the connection closed before a response arrived.
+      setSubmitError(UNCERTAIN_SAVE_MESSAGE)
+      setSubmitting(false)
     }
   }
 

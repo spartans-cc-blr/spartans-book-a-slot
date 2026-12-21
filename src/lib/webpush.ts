@@ -6,6 +6,10 @@ import { getMutedKeysForPlayers } from '@/lib/notificationPrefsServer'
 
 type PushPayload = { title: string; body: string; url?: string; tag?: string }
 
+// A push service that doesn't answer must not hold up the request that sent
+// it (Vercel kills the function, often after the real work is written).
+const PUSH_TIMEOUT_MS = 6000
+
 export async function sendPushToPlayer(playerId: string, payload: PushPayload) {
     webpush.setVapidDetails(
     process.env.VAPID_EMAIL!,
@@ -26,7 +30,8 @@ export async function sendPushToPlayer(playerId: string, payload: PushPayload) {
       try {
         await webpush.sendNotification(
           { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          JSON.stringify(payload)
+          JSON.stringify(payload),
+          { timeout: PUSH_TIMEOUT_MS }
         )
       } catch (err: any) {
         if (err?.statusCode === 410) {

@@ -9,6 +9,11 @@ import { GAME_DATE_REGEX, bookingRuleOverridesSchema } from '@/lib/schemas'
 import { notifyNewMatchBooked } from '@/lib/newMatchNotify'
 import type { CreateBookingRequest } from '@/types'
 
+// Saving a confirmed match also sends the new-match push (bounded to ~12s in
+// notifyNewMatchBooked). Hobby's 10s default was too short and cut the
+// request off after the booking was already written.
+export const maxDuration = 30
+
 
 
 // ── GET /api/bookings ─────────────────────────────────────────────
