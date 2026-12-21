@@ -13,7 +13,7 @@ function m(over: Partial<TeamMatch> & { gameDate: string }): TeamMatch {
     teamTotal: 150, teamWickets: 5, teamOvers: 20, oppTotal: 120, oppWickets: 10, oppOvers: 18.4,
     opponentName: 'Rising Phoenix CC', opponentId: null, opponentLabel: 'Rising Phoenix CC', isMarquee: false,
     tournamentId: 't1', tournamentName: 'Trumphate', tournamentTotalLeagueGames: null, isPractice: false,
-    groundId: 'g1', groundName: 'Mario Turner', pitchType: null, stageType: null, matchStage: null,
+    groundId: 'g1', groundName: 'Mario Turner', pitchType: null, stageType: null, isOneDay: false, matchStage: null,
     tossWon: true, tossDecision: 'bat', battedFirst: true,
     captainId: 'p1', captainName: 'Muthu',
     ...over,
@@ -113,6 +113,18 @@ describe('splitBy', () => {
     expect(marquee.map(r => r.label)).toEqual(['Bee', 'Yak'])
     expect(others.map(r => r.label)).toEqual(['alpha CC', 'Zeta XI'])
   })
+  it('filters and splits by one-day vs regular tournaments', () => {
+    const withOneDay = [...sample, m({ gameDate: '2026-03-19', slotTime: '07:30', isOneDay: true, result: 'won' }), m({ gameDate: '2026-03-19', slotTime: '14:30', isOneDay: true, result: 'lost' })]
+    expect(applyFilters(withOneDay, { event: ['oneday'] }).length).toBe(2)
+    expect(applyFilters(withOneDay, { event: ['regular'] }).length).toBe(4) // practice still excluded
+    expect(applyFilters(withOneDay, { event: ['oneday', 'regular'] }).length).toBe(6)
+    const rows = splitBy(applyFilters(withOneDay, {}), 'event')
+    const oneDay = rows.find(r => r.key === 'oneday')!
+    expect(oneDay.played).toBe(2)
+    expect(oneDay.winPct).toBe(50)
+    expect(rows.find(r => r.key === 'regular')!.played).toBe(4)
+  })
+
   it('treats unclassified stage as league', () => {
     const rows = splitBy(sample, 'stage')
     expect(rows.map(r => [r.key, r.played])).toEqual([['knockout', 1], ['league', 4]])

@@ -854,6 +854,44 @@ Opportunities", "Semi Final") that `features/knockout-day-protection.md`
 
 ---
 
+## 4.1 One Day tournaments — `tournaments.is_one_day` (migrations 092 → 093, added December 2026)
+
+A flag for festival/holiday cups played start to finish on one day. It sits
+alongside League/Knockout (`bookings.stage_type`) and Practice
+(`is_practice`), but at the **tournament** level.
+
+**Why tournament level, not per match (moved the same day).** It first shipped
+as `bookings.is_one_day` (migration 092) to match the other per-match flags.
+That was the wrong anchor. League/Knockout really varies from game to game,
+and Practice needs a per-match override for one-off scrimmages. One Day
+describes the whole tournament, though: every game in it is one-day. A
+per-match flag had to be ticked on every game, and missing one would split a
+tournament across both groups. Migration 093 adds `tournaments.is_one_day`,
+copies the flag across, and drops `bookings.is_one_day`. Pitch Type was moved
+to tournaments for the same reason (§6). If a per-match override is ever
+needed, add one later the way Practice has one.
+
+- **Column:** `tournaments.is_one_day boolean NOT NULL DEFAULT false`
+  (applied live 21 Dec 2026). Independent of `stage_type`: a one-day event can
+  have league and knockout games.
+- **Admin form:** a "☀️ One Day Tournament" checkbox on the Add and Edit forms
+  of `/admin/tournaments` (admin-only). Flagged tournaments show a "1-day" tag
+  in the list. `POST`/`PATCH /api/tournaments` accept `is_one_day` and return
+  400 for a non-boolean.
+- **Backfill (092, carried into 093):** a tournament whose confirmed bookings
+  total exactly 2, both on the same date. Matched 6 tournaments (12 games):
+  the Sankranti, Republic Day, MSB Ugadi, MSB Bakrid, Independence Day and
+  PSG Ganesh Chathurthi cups, all 2026. Tournaments with 2 games on different
+  dates, or only one game, were left unflagged.
+- **Team Record:** `getTeamMatches()` reads `tournaments.is_one_day` through
+  the existing tournament embed into `TeamMatch.isOneDay`. The `event`
+  dimension ("One Day / Regular") works as a filter (`?event=oneday|regular`,
+  multi-select) and as a Split by / Then by option, open to every viewer.
+  Matches in a split row carry a "1-day" tag. Practice games stay excluded
+  unless the Practice filter is added.
+- Not used anywhere else yet. Availability Patterns' Holiday day type
+  (`holidays.ts`) still uses its own date-based rule.
+
 ## 5. Opponent master — `opponents`, `opponent_aliases`, `bookings.opponent_id` (migration 077)
 
 **Why:** `opponent_name` is free text on both `bookings` and
@@ -1176,6 +1214,7 @@ implementation of the filter logic itself.
 | `src/app/admin/tournaments/page.tsx` | Pitch Type select on the tournament Add/Edit forms (§6) |
 | `src/app/api/bookings/route.ts`, `src/app/api/bookings/[id]/route.ts` | Accept `stage_type`; derive `opponent_id` server-side |
 | `src/components/admin/StageTypeToggle.tsx` | League/Knockout toggle on both admin booking forms |
+| `supabase/migrations/092_bookings_is_one_day.sql` → `093_move_one_day_to_tournaments.sql` | `tournaments.is_one_day` (first shipped on bookings, moved the same day) + backfill; checkbox on `/admin/tournaments`; Team Record `event` dimension (§4.1) |
 | `src/app/admin/bookings/new/page.tsx`, `src/app/admin/bookings/[id]/page.tsx` | Render the toggle, send `stage_type` |
 | `src/components/ui/SiteNav.tsx`, `src/components/ui/MobileTabBar.tsx` | Stats ▾ dropdown, Team Record + Opponents entries (§7) |
 | `src/types/index.ts` | `StageType`, `Opponent`, `Booking.stage_type` / `opponent_id`, `Tournament.pitch_type`, `PitchType` (§6) |

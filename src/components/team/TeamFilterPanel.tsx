@@ -28,7 +28,7 @@ import { usePresence, MOTION_MS } from '@/lib/motion'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { applyFilters, SPLIT_LABEL, type FormatFilter, type InningsFilter, type PitchFilter, type StageFilter, type SplitDimension, type TeamMatch, type TossFilter } from '@/lib/teamStatsCore'
+import { applyFilters, SPLIT_LABEL, type EventFilter, type FormatFilter, type InningsFilter, type PitchFilter, type StageFilter, type SplitDimension, type TeamMatch, type TossFilter } from '@/lib/teamStatsCore'
 import {
   FILTER_LABEL,
   activeFilterKeys, buildTeamStatsHref, clearAllFilters, clearFilter, filterValueLabel, isFilterSet, toTeamFilters,
@@ -226,6 +226,9 @@ const INNINGS_OPTIONS: { id: InningsFilter; name: string }[] = [
 const STAGE_OPTIONS: { id: StageFilter; name: string }[] = [
   { id: 'league', name: 'League' }, { id: 'knockout', name: 'Knockout' },
 ]
+const EVENT_OPTIONS: { id: EventFilter; name: string }[] = [
+  { id: 'oneday', name: 'One Day tournaments' }, { id: 'regular', name: 'Regular tournaments' },
+]
 
 // One checkbox per option — every filter dimension is multi-select (added
 // September 2026, see features/team-stats.md §3.8), so "no boxes checked"
@@ -319,6 +322,11 @@ function FilterControl({ k, draft, setDraft, options }: { k: FilterKey; draft: T
       return (
         <CheckboxList options={STAGE_OPTIONS} selected={draft.stage}
           onChange={v => setDraft({ ...draft, stage: v })} emptyLabel="No stages" />
+      )
+    case 'event':
+      return (
+        <CheckboxList options={EVENT_OPTIONS} selected={draft.event}
+          onChange={v => setDraft({ ...draft, event: v })} emptyLabel="No tournaments" />
       )
     case 'practice':
       return (

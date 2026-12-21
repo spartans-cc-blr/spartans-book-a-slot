@@ -22,7 +22,7 @@
 // current year on the next load.
 
 import { monthLabel, slotLabel } from '@/lib/teamStatsCore'
-import type { FormatFilter, InningsFilter, StageFilter, TossFilter, PitchFilter, SplitDimension, TeamFilters } from '@/lib/teamStatsCore'
+import type { EventFilter, FormatFilter, InningsFilter, StageFilter, TossFilter, PitchFilter, SplitDimension, TeamFilters } from '@/lib/teamStatsCore'
 
 export interface TeamFilterState {
   year:       string[]       // years as plain 'YYYY' strings; [] = "all time"
@@ -37,6 +37,7 @@ export interface TeamFilterState {
   innings:    InningsFilter[]
   toss:       TossFilter[]
   stage:      StageFilter[]
+  event:      EventFilter[]
   practice:   boolean
   by:         SplitDimension
   then:       SplitDimension | null   // second-level split, null = none
@@ -48,7 +49,7 @@ export type FilterKey = Exclude<keyof TeamFilterState, 'by' | 'then'>
 // match-level slices.
 export const FILTER_KEYS: FilterKey[] = [
   'year', 'month', 'tournament', 'ground', 'pitch', 'opponent', 'captain',
-  'format', 'slot', 'innings', 'toss', 'stage', 'practice',
+  'format', 'slot', 'innings', 'toss', 'stage', 'event', 'practice',
 ]
 
 export const FILTER_LABEL: Record<FilterKey, string> = {
@@ -64,10 +65,11 @@ export const FILTER_LABEL: Record<FilterKey, string> = {
   innings:    'Defending / Chasing',
   toss:       'Toss',
   stage:      'League / Knockout',
+  event:      'One Day / Regular',
   practice:   'Practice games',
 }
 
-export const SPLIT_DIMENSIONS: SplitDimension[] = ['tournament', 'ground', 'pitch', 'opponent', 'format', 'stage', 'innings', 'toss', 'captain', 'year', 'month', 'slot']
+export const SPLIT_DIMENSIONS: SplitDimension[] = ['tournament', 'ground', 'pitch', 'opponent', 'format', 'stage', 'event', 'innings', 'toss', 'captain', 'year', 'month', 'slot']
 
 // The Captain dimension (filter, split, and "then by") is restricted to
 // captains, GC and admin — see features/team-stats.md §3.6. Comparing
@@ -92,7 +94,7 @@ export function visibleSplitDimensions(canUseCaptainDimension: boolean): SplitDi
 export const DEFAULT_TEAM_FILTER_STATE: TeamFilterState = {
   year: [], month: [], format: [], tournament: [], ground: [],
   pitch: [], opponent: [], captain: [], slot: [], innings: [], toss: [],
-  stage: [], practice: false, by: 'tournament', then: null,
+  stage: [], event: [], practice: false, by: 'tournament', then: null,
 }
 
 // The page's own default season — resolved fresh on every call (not a
@@ -147,6 +149,7 @@ export function toTeamFilters(state: TeamFilterState): TeamFilters {
     innings: state.innings,
     toss: state.toss,
     stage: state.stage,
+    event: state.event,
     includePractice: state.practice,
   }
 }
@@ -183,6 +186,7 @@ export function buildTeamStatsHref(state: TeamFilterState): string {
   setList('innings', state.innings)
   setList('toss', state.toss)
   setList('stage', state.stage)
+  setList('event', state.event)
   if (state.practice)             params.set('practice', '1')
   if (state.by !== 'tournament')  params.set('by', state.by)
   if (state.then && state.then !== state.by) params.set('then', state.then)
@@ -205,6 +209,7 @@ function singleValueLabel(key: FilterKey, value: string, options: TeamFilterOpti
     case 'innings':    return value === 'defending' ? 'Defending' : 'Chasing'
     case 'toss':       return value === 'won' ? 'Won the toss' : 'Lost the toss'
     case 'stage':      return value === 'league' ? 'League' : 'Knockout'
+    case 'event':      return value === 'oneday' ? 'One Day' : 'Regular'
     case 'practice':   return 'Practice included'
   }
 }
@@ -239,13 +244,14 @@ const PITCH_VALUES: readonly PitchFilter[] = ['Matted', 'Astro', 'Turf']
 const INNINGS_VALUES: readonly InningsFilter[] = ['defending', 'chasing']
 const TOSS_VALUES: readonly TossFilter[] = ['won', 'lost']
 const STAGE_VALUES: readonly StageFilter[] = ['league', 'knockout']
+const EVENT_VALUES: readonly EventFilter[] = ['oneday', 'regular']
 
 // Every raw query-param value this page understands, keyed the same way the
 // URL spells them — a plain object rather than Next's searchParams type so
 // this stays testable with no framework dependency.
 export type TeamStatsRawSearchParams = Partial<Record<
   'year' | 'month' | 'format' | 'tournament' | 'ground' | 'pitch' | 'opponent' | 'captain' | 'slot'
-  | 'innings' | 'toss' | 'stage' | 'practice' | 'by' | 'then', string>>
+  | 'innings' | 'toss' | 'stage' | 'event' | 'practice' | 'by' | 'then', string>>
 
 // The single place that turns a URL's searchParams into a validated
 // TeamFilterState — used by the Server Component so the parsing logic is
@@ -294,6 +300,7 @@ export function parseTeamFilterState(
     innings:    enumList<InningsFilter>(sp.innings, INNINGS_VALUES),
     toss:       enumList<TossFilter>(sp.toss, TOSS_VALUES),
     stage:      enumList<StageFilter>(sp.stage, STAGE_VALUES),
+    event:      enumList<EventFilter>(sp.event, EVENT_VALUES),
     practice:   sp.practice === '1',
     by,
     then: thenVal === by ? null : thenVal,

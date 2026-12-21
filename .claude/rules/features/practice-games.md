@@ -196,3 +196,5 @@ access surface.
 ---
 
 *Maintained by: Spartans CC BLR*
+
+> Related (December 2026): a "One Day Tournament" flag exists at the tournament level (`tournaments.is_one_day`, set on `/admin/tournaments`), not per booking — see `team-stats.md` §4.1.

@@ -71,7 +71,7 @@ describe('teamStatsFilters', () => {
     const s: TeamFilterState = { ...DEFAULT_TEAM_FILTER_STATE, year: ['2025'], opponent: ['id:o1'], innings: ['chasing'], captain: ['p1'] }
     expect(toTeamFilters(s)).toEqual({
       year: [2025], month: [], format: [], tournamentId: [], groundId: [], pitch: [], opponentKey: ['id:o1'],
-      captainKey: ['p1'], slotTime: [], innings: ['chasing'], toss: [], stage: [], includePractice: false,
+      captainKey: ['p1'], slotTime: [], innings: ['chasing'], toss: [], stage: [], event: [], includePractice: false,
     })
     const bare = toTeamFilters(DEFAULT_TEAM_FILTER_STATE)
     expect(bare.year).toEqual([])
@@ -88,6 +88,7 @@ describe('teamStatsFilters', () => {
     expect(filterValueLabel(s, 'format', options)).toBe('Other (T10/T25)')
     expect(filterValueLabel(s, 'innings', options)).toBe('Defending')
     expect(filterValueLabel(s, 'stage', options)).toBe('Knockout')
+    expect(filterValueLabel({ ...s, event: ['oneday'] }, 'event', options)).toBe('One Day')
     expect(filterValueLabel(s, 'practice', options)).toBe('Practice included')
     expect(filterValueLabel(s, 'year', options)).toBe('2026')
   })
@@ -157,6 +158,7 @@ describe('teamStatsFilters', () => {
       const state = parseTeamFilterState({ tournament: 't1,t2,bogus', toss: 'won,lost,bogus', format: 'T20,other' }, options, true)
       expect(state.tournament).toEqual(['t1', 't2'])
       expect(state.toss).toEqual(['won', 'lost'])
+      expect(parseTeamFilterState({ event: 'oneday,bogus', by: 'event' }, options, true)).toMatchObject({ event: ['oneday'], by: 'event' })
       expect(state.format).toEqual(['T20', 'other'])
     })
 
