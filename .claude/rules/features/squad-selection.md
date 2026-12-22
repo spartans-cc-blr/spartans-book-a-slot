@@ -394,6 +394,8 @@ const [allSelected, setAllSelected] = useState<Record<string, Set<string>>>(() =
 **`SelectablePlayerRow`:** Each player row in the per-slot view. When a player is selected and status is `draft`, a role toggle sub-row appears beneath the player with C / VC / WK buttons. Roles display as read-only badges in non-draft states. Player names link to CricHeroes profile if `cricheroes_url` is set — `e.stopPropagation()` prevents the link click from toggling the checkbox.
  
 **`MatrixView`:** Read-only availability overview (desktop default). Players × slots grid showing Y/O/E responses. Player names link to CricHeroes. No squad selection happens here.
+
+**Weekday games included (December 2026).** The Matrix used to show Sat/Sun games only, so a week whose only games were on a weekday (the one-day tournament on Fri 25 Dec 2026) showed "No weekend games this week." It now shows the same games as Per Slot; the column header names the day, and "# of games" counts every game that week.
  
 **Select all button:** Lives in the "Available" section header. Respects the 12-player cap, skips players taken in other slots, only active in `draft` status.
  
