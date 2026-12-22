@@ -46,16 +46,16 @@ function formatStatValue(v: number | null, key: SortKey): string {
   return DECIMAL_KEYS.has(key) ? v.toFixed(2) : String(v)
 }
 
-const COLUMNS: Record<TableCategory, { key: SortKey; label: string }[]> = {
+const COLUMNS: Record<TableCategory, { key: SortKey; label: string; short?: string; wideOnly?: boolean }[]> = {
   batting: [
-    { key: 'matches', label: 'M' },
+    { key: 'matches', label: 'M', wideOnly: true }, // hidden on phones — Inn says more and the row must fit
     { key: 'battingInnings', label: 'Inn' },
     { key: 'runs', label: 'Runs' },
     { key: 'battingAverage', label: 'Avg' },
     { key: 'strikeRate', label: 'S/R' },
   ],
   bowling: [
-    { key: 'matches', label: 'M' },
+    { key: 'matches', label: 'M', wideOnly: true }, // hidden on phones — Inn says more and the row must fit
     { key: 'bowlingInnings', label: 'Inn' },
     { key: 'wickets', label: 'Wkts' },
     { key: 'economy', label: 'Econ' },
@@ -73,7 +73,7 @@ const COLUMNS: Record<TableCategory, { key: SortKey; label: string }[]> = {
     { key: 'matches', label: 'M' },
     { key: 'runs', label: 'Runs' },
     { key: 'wickets', label: 'Wkts' },
-    { key: 'dismissals', label: 'Dismissals' },
+    { key: 'dismissals', label: 'Dismissals', short: 'Dis' },
     { key: 'mvpPoints', label: 'MVP' },
   ],
 }
@@ -81,6 +81,8 @@ const COLUMNS: Record<TableCategory, { key: SortKey; label: string }[]> = {
 const DEFAULT_SORT: Record<TableCategory, SortKey> = {
   batting: 'runs', bowling: 'wickets', fielding: 'dismissals', mvp: 'mvpPoints',
 }
+
+const TH = 'font-rajdhani text-xs font-bold text-[var(--stats-text-muted)] whitespace-nowrap'
 
 export function LeaderboardTable({ rows, category, tournamentFiltered }: {
   rows: LeaderboardRow[]
@@ -138,19 +140,22 @@ export function LeaderboardTable({ rows, category, tournamentFiltered }: {
   }
 
   return (
-    <div className="bg-[var(--stats-card-bg)] dark:bg-ink-3 border border-[var(--stats-card-border)] dark:border-ink-5 rounded overflow-hidden">
+    <div className="bg-[var(--stats-card-bg)] dark:bg-ink-3 border border-[var(--stats-card-border)] dark:border-ink-5 rounded-lg overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr className="border-b border-[var(--stats-card-border)] dark:border-ink-5 bg-[var(--stats-row-bg)] dark:bg-ink-4">
-              <th className="font-rajdhani text-[10px] font-bold tracking-[2px] uppercase text-[var(--stats-text-faint)] dark:text-zinc-600 px-4 py-2.5 text-left whitespace-nowrap">#</th>
-              <th className="font-rajdhani text-[10px] font-bold tracking-[2px] uppercase text-[var(--stats-text-faint)] dark:text-zinc-600 px-4 py-2.5 text-left whitespace-nowrap">Player</th>
+              <th scope="col" className={`${TH} pl-2 pr-0.5 md:px-4 text-left`}>#</th>
+              <th scope="col" className={`${TH} px-1 md:px-4 text-left`}>Player</th>
               {columns.map(col => (
-                <th key={col.key}
-                  onClick={() => handleSort(col.key)}
-                  className={`font-rajdhani text-[10px] font-bold tracking-[2px] uppercase px-4 py-2.5 text-left whitespace-nowrap cursor-pointer select-none transition-colors
-                    ${sortKey === col.key ? 'text-[var(--stats-accent)] dark:text-gold' : 'text-[var(--stats-text-faint)] dark:text-zinc-600 hover:text-[var(--stats-text-2)] dark:hover:text-zinc-400'}`}>
-                  {col.label}{sortKey === col.key ? (sortDesc ? ' ↓' : ' ↑') : ''}
+                <th key={col.key} scope="col" className={`${TH} text-right last:pr-1 md:last:pr-0 ${col.wideOnly ? 'hidden md:table-cell' : ''}`}
+                  aria-sort={sortKey === col.key ? (sortDesc ? 'descending' : 'ascending') : undefined}>
+                  <button onClick={() => handleSort(col.key)} title={col.label}
+                    className={`w-full min-h-[44px] px-1 md:px-4 text-right font-bold whitespace-nowrap transition-colors
+                      ${sortKey === col.key ? 'text-[var(--stats-badge-text)]' : 'hover:text-[var(--stats-text)]'}`}>
+                    {col.short ? <><span className="md:hidden">{col.short}</span><span className="hidden md:inline">{col.label}</span></> : col.label}
+                    {sortKey === col.key ? (sortDesc ? ' ↓' : ' ↑') : ''}
+                  </button>
                 </th>
               ))}
             </tr>
@@ -161,14 +166,14 @@ export function LeaderboardTable({ rows, category, tournamentFiltered }: {
             )}
             {sorted.map((row, i) => (
               <tr key={row.playerId} className="border-b border-[var(--stats-divider)] dark:border-ink-4 hover:bg-[var(--stats-row-hover)] dark:hover:bg-ink-4 transition-colors">
-                <td className="px-4 py-3 font-cinzel text-sm text-[var(--stats-text-muted)] dark:text-zinc-500">{i + 1}</td>
-                <td className="px-4 py-3 font-rajdhani text-sm text-[var(--stats-text)] dark:text-parchment">
+                <td className="pl-2 pr-0.5 md:px-4 py-3 font-rajdhani text-sm tabular-nums text-[var(--stats-text-muted)]">{i + 1}</td>
+                <td className="px-1 md:px-4 py-3 font-rajdhani text-sm text-[var(--stats-text)] dark:text-parchment">
                   <PlayerNameLink name={row.playerName} playerId={row.playerId} cricHeroesUrl={row.cricheroesUrl} />
                   {caps?.ids.has(row.playerId) && <CapIcon kind={caps.kind} />}
                 </td>
                 {columns.map(col => (
                   <td key={col.key}
-                    className={`px-4 py-3 font-rajdhani text-sm ${sortKey === col.key ? 'text-[var(--stats-accent)] dark:text-gold font-bold' : 'text-[var(--stats-text-2)] dark:text-zinc-400'}`}>
+                    className={`px-1 last:pr-2 md:last:pr-4 md:px-4 py-3 font-rajdhani text-[13px] md:text-sm text-right tabular-nums ${col.wideOnly ? 'hidden md:table-cell' : ''} ${sortKey === col.key ? 'text-[var(--stats-badge-text)] font-bold' : 'text-[var(--stats-text-2)] dark:text-zinc-400'}`}>
                     {formatStatValue(statValue(row, col.key), col.key)}
                   </td>
                 ))}

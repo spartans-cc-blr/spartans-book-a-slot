@@ -67,9 +67,8 @@ export function SiteNav({ activePage, mobileTabBarTheme, back }: SiteNavProps) {
     ...(isCaptain || isGC || isAdmin
       ? [{ href: '/tournament-planner', label: 'Tournaments', key: 'planner' }]
       : []),
-    ...(isLoggedIn && !isExpelled
-      ? [{ href: '/profile', label: 'My Profile', key: 'profile' }]
-      : []),
+    // My Profile lives in the avatar menu — a second copy here pushed an
+    // admin's row past the edge of an iPad in landscape.
   ]
 
   return (
@@ -115,7 +114,7 @@ export function SiteNav({ activePage, mobileTabBarTheme, back }: SiteNavProps) {
               onMouseEnter={() => setMatchesOpen(true)}
               onMouseLeave={() => setMatchesOpen(false)}>
               <button
-                className={`font-rajdhani text-xs font-semibold tracking-[1.5px] uppercase px-2.5 2xl:px-4 h-14 flex items-center gap-1 border-b-2 transition-all
+                className={`font-rajdhani text-xs font-semibold tracking-[0.5px] uppercase px-2 2xl:px-3 h-14 flex items-center gap-1 border-b-2 transition-all
                   ${activePage === 'fixtures' || activePage === 'matches'
                     ? 'text-gold border-crimson'
                     : 'text-[#78716C] dark:text-zinc-500 border-transparent hover:text-gold'}`}>
@@ -146,7 +145,7 @@ export function SiteNav({ activePage, mobileTabBarTheme, back }: SiteNavProps) {
               onMouseEnter={() => setCaptainsOpen(true)}
               onMouseLeave={() => setCaptainsOpen(false)}>
               <button
-                className={`font-rajdhani text-xs font-semibold tracking-[1.5px] uppercase px-2.5 2xl:px-4 h-14 flex items-center gap-1 border-b-2 transition-all
+                className={`font-rajdhani text-xs font-semibold tracking-[0.5px] uppercase px-2 2xl:px-3 h-14 flex items-center gap-1 border-b-2 transition-all
                   ${activePage === 'captains' || activePage === 'captains-unavailable' || activePage === 'captains-players' || activePage === 'captains-planning'
                     ? 'text-gold border-crimson'
                     : 'text-[#78716C] dark:text-zinc-500 border-transparent hover:text-gold'}`}>
@@ -196,7 +195,7 @@ export function SiteNav({ activePage, mobileTabBarTheme, back }: SiteNavProps) {
               onMouseEnter={() => setStatsOpen(true)}
               onMouseLeave={() => setStatsOpen(false)}>
               <button
-                className={`font-rajdhani text-xs font-semibold tracking-[1.5px] uppercase px-2.5 2xl:px-4 h-14 flex items-center gap-1 border-b-2 transition-all
+                className={`font-rajdhani text-xs font-semibold tracking-[0.5px] uppercase px-2 2xl:px-3 h-14 flex items-center gap-1 border-b-2 transition-all
                   ${activePage === 'leaderboard' || activePage === 'team-stats' || activePage === 'players' || activePage === 'records'
                     ? 'text-gold border-crimson'
                     : 'text-[#78716C] dark:text-zinc-500 border-transparent hover:text-gold'}`}>
@@ -235,7 +234,7 @@ export function SiteNav({ activePage, mobileTabBarTheme, back }: SiteNavProps) {
 
           {links.map(item => (
             <Link key={item.label} href={item.href}
-              className={`font-rajdhani text-xs font-semibold tracking-[1.5px] uppercase px-2.5 2xl:px-4 h-14 items-center border-b-2 transition-all
+              className={`font-rajdhani text-xs font-semibold tracking-[0.5px] uppercase px-2 2xl:px-3 h-14 items-center border-b-2 transition-all
                 ${item.key ? 'flex' : 'hidden 2xl:flex'}
                 ${activePage === item.key ? 'text-gold border-crimson' : 'text-[#78716C] dark:text-zinc-500 border-transparent hover:text-gold'}`}>
               {item.label}
@@ -248,7 +247,7 @@ export function SiteNav({ activePage, mobileTabBarTheme, back }: SiteNavProps) {
               onMouseEnter={() => setGcOpen(true)}
               onMouseLeave={() => setGcOpen(false)}>
               <button
-                className={`font-rajdhani text-xs font-semibold tracking-[1.5px] uppercase px-2.5 2xl:px-4 h-14 flex items-center gap-1 border-b-2 transition-all
+                className={`font-rajdhani text-xs font-semibold tracking-[0.5px] uppercase px-2 2xl:px-3 h-14 flex items-center gap-1 border-b-2 transition-all
                   ${activePage === 'gc' || activePage === 'gc-finance' || activePage === 'gc-patterns' || activePage === 'invite'
                     ? 'text-gold border-gold'
                     : 'text-[#78716C] dark:text-zinc-500 border-transparent hover:text-gold'}`}>
@@ -309,7 +308,7 @@ export function SiteNav({ activePage, mobileTabBarTheme, back }: SiteNavProps) {
               onMouseEnter={() => setWranglerOpen(true)}
               onMouseLeave={() => setWranglerOpen(false)}>
               <button
-                className={`font-rajdhani text-xs font-semibold tracking-[1.5px] uppercase px-2.5 2xl:px-4 h-14 flex items-center gap-1 border-b-2 transition-all
+                className={`font-rajdhani text-xs font-semibold tracking-[0.5px] uppercase px-2 2xl:px-3 h-14 flex items-center gap-1 border-b-2 transition-all
                   ${activePage === 'wrangler'
                     ? 'text-gold border-gold'
                     : 'text-[#78716C] dark:text-zinc-500 border-transparent hover:text-gold'}`}>
@@ -364,7 +363,7 @@ export function SiteNav({ activePage, mobileTabBarTheme, back }: SiteNavProps) {
                   alt={player?.playerName ?? player?.name ?? ''}
                   className="w-7 h-7 rounded-full object-cover border border-gold-dim"
                 />
-                <span className="font-rajdhani text-xs text-[#44403C] dark:text-zinc-400 max-w-[100px] truncate">
+                <span className="hidden 2xl:block font-rajdhani text-xs text-[#44403C] dark:text-zinc-400 max-w-[100px] truncate">
                   {player?.playerName ?? player?.name?.split(' ')[0]}
                 </span>
               </button>

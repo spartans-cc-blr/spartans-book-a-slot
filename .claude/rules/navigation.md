@@ -809,6 +809,16 @@ onto two lines, and the bar didn't stay pinned.
   and gets a light `backdrop-blur` with 95% opacity. Anything that offsets from
   the nav (`top-14`) is unaffected.
 
+### Desktop nav trimmed to fit iPad landscape (December 2026)
+
+An admin's desktop row needed ~1500px, so at 1366px (iPad landscape) "SPARTANS CC"
+overlapped "Matches" and Admin ran off the edge. "My Profile" was dropped from the
+flat links (it is in the avatar menu), letter-spacing and item padding were reduced
+(`tracking-[0.5px]`, `px-2 2xl:px-3`), and the player's name beside the avatar shows
+only from `2xl`. It now fits at 1280px for an admin, the widest case. Re-measure at
+1280px before adding another top-level item. (This replaces the padding values in
+the October 2026 note above.)
+
 ### Link Structure
  
 ```ts

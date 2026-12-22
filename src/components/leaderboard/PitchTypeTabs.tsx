@@ -19,36 +19,29 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { PitchType } from '@/types'
-import { pillClass } from './LeaderboardFilters'
+import { Toggle } from './LeaderboardFilterBar'
 
-const TABS: { key: PitchType | 'all'; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'Matted', label: 'Matted' },
-  { key: 'Astro', label: 'Astro' },
-  { key: 'Turf', label: 'Turf' },
+const TABS: { value: PitchType | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'Matted', label: 'Matted' },
+  { value: 'Astro', label: 'Astro' },
+  { value: 'Turf', label: 'Turf' },
 ]
 
 export function PitchTypeTabs({ active }: { active: PitchType | 'all' }) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  function select(key: PitchType | 'all') {
+  function select(key: string) {
     const params = new URLSearchParams(searchParams.toString())
-    if (key === 'all') params.delete('pitch')
+    if (!key) params.delete('pitch')
     else params.set('pitch', key)
-    router.replace(`/leaderboard?${params.toString()}`)
+    router.replace(`/leaderboard?${params.toString()}`, { scroll: false })
   }
 
   return (
-    <div className="flex items-center gap-2 flex-wrap mb-4">
-      <span className="font-rajdhani text-xs font-bold tracking-widest uppercase text-[var(--stats-text-muted)] dark:text-zinc-500 mr-1">
-        Pitch
-      </span>
-      {TABS.map(t => (
-        <button key={t.key} onClick={() => select(t.key)} className={pillClass(active === t.key)}>
-          {t.label}
-        </button>
-      ))}
+    <div className="mb-4">
+      <Toggle label="Pitch" value={active === 'all' ? '' : active} options={TABS} onSelect={select} />
     </div>
   )
 }

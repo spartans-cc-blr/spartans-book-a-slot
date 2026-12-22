@@ -18,6 +18,7 @@
 // has been reconciled — see src/lib/playerIdentityResolution.ts. Rows with
 // player_id IS NULL are never surfaced by any function here; that gap is
 // what /admin/player-reconciliation exists to close.
+import { matchesEvent, matchesStage, type EventFilter, type StageFilter } from './leaderboardScope'
 import { createServiceClient } from '@/lib/supabase'
 import { cachedStats } from '@/lib/statsCache'
 import { createAnalyticsClient } from '@/lib/playerIdentityResolution'
@@ -229,6 +230,15 @@ async function getPitchTournamentIds(pitchType: PitchType): Promise<Set<string>>
   return new Set<string>((data ?? []).map((t: any) => t.id))
 }
 
+// Tournaments played start to finish on one day (tournaments.is_one_day,
+// migration 093 — see features/team-stats.md §4.1).
+async function getOneDayTournamentIds(): Promise<Set<string>> {
+  const hub = createServiceClient()
+  const { data, error } = await hub.from('tournaments').select('id').eq('is_one_day', true)
+  if (error) throw new Error(error.message)
+  return new Set<string>((data ?? []).map((t: any) => t.id))
+}
+
 // Resolves a {year|month, tournamentId, groundId, formats} filter to a
 // concrete list of Hub bookings.match_id values. Returns null when nothing
 // is set — the caller should treat null as "no restriction" (all-time, all
@@ -247,7 +257,7 @@ async function getPitchTournamentIds(pitchType: PitchType): Promise<Set<string>>
 // never combined by any caller today — Monthly scopes by month alone, every
 // other view scopes by year alone — so `month` simply takes precedence
 // when both happen to be set, rather than trying to intersect the two.
-async function getScopedMatchIds(filters: { year?: number; month?: string; tournamentId?: string; groundId?: string; formats?: string[]; includePractice?: boolean; pitchType?: PitchType }): Promise<string[] | null> {
+async function getScopedMatchIds(filters: { year?: number; month?: string; tournamentId?: string; groundId?: string; formats?: string[]; stage?: StageFilter; event?: EventFilter; includePractice?: boolean; pitchType?: PitchType }): Promise<string[] | null> {
   const hasFormatRestriction = !!filters.formats && filters.formats.length > 0
 
   // Excluding practice games is itself a restriction, so the "nothing is
@@ -255,12 +265,14 @@ async function getScopedMatchIds(filters: { year?: number; month?: string; tourn
   // whenever the exclusion is in effect — an explicit tournamentId always
   // wins (that's a deliberate, narrow request, not a default aggregate).
   const excludePractice = !filters.tournamentId && !filters.includePractice
-  const hasAnyFilter = !!filters.year || !!filters.month || !!filters.tournamentId || !!filters.groundId || hasFormatRestriction || !!filters.pitchType
+  const hasAnyFilter = !!filters.year || !!filters.month || !!filters.tournamentId || !!filters.groundId || hasFormatRestriction || !!filters.pitchType || !!filters.stage || !!filters.event
   if (!hasAnyFilter && !excludePractice) return null
 
   const hub = createServiceClient()
   const practiceIds = excludePractice ? await getPracticeTournamentIds() : new Set<string>()
   const pitchTournamentIds = filters.pitchType ? await getPitchTournamentIds(filters.pitchType) : null
+
+  const oneDayTournamentIds = filters.event ? await getOneDayTournamentIds() : null
 
   // A booking's own is_practice flag (additive to the tournament-level one
   // above) — lets a single game under any real tournament be marked
@@ -285,6 +297,14 @@ async function getScopedMatchIds(filters: { year?: number; month?: string; tourn
     return pitchTournamentIds ? rows.filter(b => pitchTournamentIds!.has(b.tournament_id)) : rows
   }
 
+  // League/Knockout is per booking, One Day is per tournament — see
+  // leaderboardScope.ts for how unclassified rows are treated.
+  function withStageAndEvent(rows: any[]): any[] {
+    return rows.filter(b =>
+      matchesStage(b.stage_type, filters.stage)
+      && (!oneDayTournamentIds || matchesEvent(oneDayTournamentIds.has(b.tournament_id), filters.event)))
+  }
+
   function baseQuery() {
     // Cancelled bookings are excluded — a rescheduled match's old slot is
     // cancelled rather than deleted, but keeps the same match_id, so
@@ -292,7 +312,7 @@ async function getScopedMatchIds(filters: { year?: number; month?: string; tourn
     // now-stale cancelled attempts happened to be booked for, on top of
     // the one it actually got played in. Confirmed, real incident: see
     // getPerformances()'s comment below.
-    let q = hub.from('bookings').select('match_id, tournament_id, is_practice').not('match_id', 'is', null).eq('status', 'confirmed')
+    let q = hub.from('bookings').select('match_id, tournament_id, is_practice, stage_type').not('match_id', 'is', null).eq('status', 'confirmed')
     if (filters.tournamentId) q = q.eq('tournament_id', filters.tournamentId)
     if (filters.month) {
       const [y, m] = filters.month.split('-').map(Number)
@@ -308,7 +328,7 @@ async function getScopedMatchIds(filters: { year?: number; month?: string; tourn
   if (!filters.groundId) {
     const { data, error } = await baseQuery()
     if (error) throw new Error(error.message)
-    return Array.from(new Set<string>(withPitchType(withoutPractice(data ?? [])).map((b: any) => b.match_id).filter(Boolean)))
+    return Array.from(new Set<string>(withStageAndEvent(withPitchType(withoutPractice(data ?? []))).map((b: any) => b.match_id).filter(Boolean)))
   }
 
   // Each booking now carries its own ground_id directly (migration 066) —
@@ -330,7 +350,7 @@ async function getScopedMatchIds(filters: { year?: number; month?: string; tourn
   // rather than being guessed at from venue text.
   const { data, error } = await baseQuery().eq('ground_id', filters.groundId)
   if (error) throw new Error(error.message)
-  return Array.from(new Set<string>(withPitchType(withoutPractice(data ?? [])).map((b: any) => b.match_id).filter(Boolean)))
+  return Array.from(new Set<string>(withStageAndEvent(withPitchType(withoutPractice(data ?? []))).map((b: any) => b.match_id).filter(Boolean)))
 }
 
 // Tournament and ground option lists for the /leaderboard filter bar,
@@ -347,36 +367,39 @@ async function getScopedMatchIds(filters: { year?: number; month?: string; tourn
 // leaderboard stats at all (see getScopedMatchIds()), so offering it as a
 // selectable Tournament filter here would be misleading.
 async function getFilterOptionsUncached(formats?: string[]): Promise<{
-  tournaments: { id: string; name: string }[]
+  tournaments: { id: string; name: string; isOneDay: boolean }[]
   grounds:     { id: string; name: string }[]
 }> {
   const hub = createServiceClient()
 
   if (!formats || formats.length === 0) {
     const [{ data: tournaments, error: tErr }, { data: grounds, error: gErr }] = await Promise.all([
-      hub.from('tournaments').select('id, name').eq('is_practice', false).order('name', { ascending: true }),
+      hub.from('tournaments').select('id, name, is_one_day').eq('is_practice', false).order('name', { ascending: true }),
       hub.from('grounds').select('id, name').order('name', { ascending: true }),
     ])
     if (tErr) throw new Error(tErr.message)
     if (gErr) throw new Error(gErr.message)
-    return { tournaments: tournaments ?? [], grounds: grounds ?? [] }
+    return {
+      tournaments: (tournaments ?? []).map((t: any) => ({ id: t.id, name: t.name, isOneDay: !!t.is_one_day })),
+      grounds: grounds ?? [],
+    }
   }
 
   const { data: bookings, error } = await hub
     .from('bookings')
-    .select('tournament:tournaments(id, name, is_practice, ground:grounds(id, name))')
+    .select('tournament:tournaments(id, name, is_practice, is_one_day, ground:grounds(id, name))')
     .in('format', formats)
     .not('match_id', 'is', null)
     .not('tournament_id', 'is', null)
     .eq('status', 'confirmed')
   if (error) throw new Error(error.message)
 
-  const tournamentMap = new Map<string, { id: string; name: string }>()
+  const tournamentMap = new Map<string, { id: string; name: string; isOneDay: boolean }>()
   const groundMap = new Map<string, { id: string; name: string }>()
   for (const row of bookings ?? []) {
     const t = (row as any).tournament
     if (!t || t.is_practice) continue
-    tournamentMap.set(t.id, { id: t.id, name: t.name })
+    tournamentMap.set(t.id, { id: t.id, name: t.name, isOneDay: !!t.is_one_day })
     if (t.ground) groundMap.set(t.ground.id, { id: t.ground.id, name: t.ground.name })
   }
 
@@ -603,7 +626,7 @@ export async function getPlayerMatchHistory(
   return rows
 }
 
-async function getLeaderboardUncached(filters: { year?: number; month?: string; tournamentId?: string; groundId?: string; formats?: string[]; innings?: 'defending' | 'chasing'; pitchType?: PitchType } = {}): Promise<LeaderboardRow[]> {
+async function getLeaderboardUncached(filters: { year?: number; month?: string; tournamentId?: string; groundId?: string; formats?: string[]; stage?: StageFilter; event?: EventFilter; innings?: 'defending' | 'chasing'; pitchType?: PitchType } = {}): Promise<LeaderboardRow[]> {
   let scoped = await getScopedMatchIds(filters)
   if (scoped && scoped.length === 0) return []
   scoped = await applyInningsFilter(scoped, filters.innings)
@@ -1022,7 +1045,7 @@ export function computeMvpRanks(rows: LeaderboardRow[]): MvpRankEntry[] {
 // when picking who's in, but a position with under 3 distinct performances
 // just returns however many it has.
 async function getTopScorersByBattingPositionUncached(
-  filters: { year?: number; tournamentId?: string; groundId?: string; formats?: string[] } = {}
+  filters: { year?: number; tournamentId?: string; groundId?: string; formats?: string[]; stage?: StageFilter; event?: EventFilter } = {}
 ): Promise<BattingPositionLeader[]> {
   let scoped = await getScopedMatchIds(filters)
   if (scoped && scoped.length === 0) return []
@@ -1136,7 +1159,7 @@ async function getTopScorersByBattingPositionUncached(
 // contributes nothing rather than a fabricated full-innings stand. See
 // features/partnerships.md §10.
 async function getPartnershipLeadersUncached(
-  filters: { year?: number; tournamentId?: string; groundId?: string; formats?: string[] } = {}
+  filters: { year?: number; tournamentId?: string; groundId?: string; formats?: string[]; stage?: StageFilter; event?: EventFilter } = {}
 ): Promise<PartnershipLeaders> {
   const empty: PartnershipLeaders = { top: [], byWicket: [], pairs: [] }
   const scoped = await getScopedMatchIds(filters)
@@ -1285,7 +1308,7 @@ export async function getStandBaselines(): Promise<StandBaselines> {
 // a cached copy could lag a reconciliation). A match with no synced opponent
 // FOW (or incomplete rows) contributes nothing. See features/partnerships.md §13.
 async function getBreakthroughLeadersUncached(
-  filters: { year?: number; tournamentId?: string; groundId?: string; formats?: string[] } = {}
+  filters: { year?: number; tournamentId?: string; groundId?: string; formats?: string[]; stage?: StageFilter; event?: EventFilter } = {}
 ): Promise<BreakthroughLeaders> {
   const scoped = await getScopedMatchIds(filters)
   const emptyWith = (matches: number): BreakthroughLeaders => ({ biggest: [], byWicket: [], coverage: { matches, withData: 0 } })
@@ -1420,7 +1443,7 @@ function resolveTournamentName(booking: any): string | null {
 // `centuries`/`fiveWicketHauls` are actually rendered any more (neither
 // `LeaderboardMilestones.tsx` nor `LeaderboardMonthly.tsx` shows
 // halfCenturies/threeWicketHauls). See `features/leaderboard.md` §5/§5.1/§10.
-async function getPerformancesUncached(filters: { year?: number; month?: string; tournamentId?: string; groundId?: string; formats?: string[]; includePractice?: boolean }): Promise<Performances> {
+async function getPerformancesUncached(filters: { year?: number; month?: string; tournamentId?: string; groundId?: string; formats?: string[]; stage?: StageFilter; event?: EventFilter; includePractice?: boolean }): Promise<Performances> {
   const scoped = await getScopedMatchIds(filters)
   if (!scoped || scoped.length === 0) return EMPTY_PERFORMANCES
 
@@ -1737,7 +1760,7 @@ export async function getPlayerBookingContextStats(playerId: string, bookingId: 
 // DB; the page only shows the tabs when it passes the gate in bowlingPhaseLeaders.ts.
 // See features/leaderboard.md §6.2.3.
 async function getBowlingPhaseLeadersUncached(
-  filters: { year?: number; tournamentId?: string; groundId?: string; format?: 'T20' | 'T30'; pitchType?: PitchType }
+  filters: { year?: number; tournamentId?: string; groundId?: string; format?: 'T20' | 'T30'; stage?: StageFilter; event?: EventFilter; pitchType?: PitchType }
 ): Promise<BowlingPhaseData | null> {
   const { format: requested, ...rest } = filters
   let format = requested
@@ -1794,7 +1817,7 @@ async function getBowlingPhaseLeadersUncached(
 // ── Cached public entry points (see src/lib/statsCache.ts) ─────────────────
 export const getBowlingPhaseLeaders = cachedStats(getBowlingPhaseLeadersUncached, 'getBowlingPhaseLeaders')
 export const getLeaderboard = cachedStats(getLeaderboardUncached, 'getLeaderboard')
-export const getFilterOptions = cachedStats(getFilterOptionsUncached, 'getFilterOptions')
+export const getFilterOptions = cachedStats(getFilterOptionsUncached, 'getFilterOptions-v2')
 export const getAvailableMonths = cachedStats(getAvailableMonthsUncached, 'getAvailableMonths')
 export const getPerformances = cachedStats(getPerformancesUncached, 'getPerformances')
 export const getTopScorersByBattingPosition = cachedStats(getTopScorersByBattingPositionUncached, 'getTopScorersByBattingPosition')
