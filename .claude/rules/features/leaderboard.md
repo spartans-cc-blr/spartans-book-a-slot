@@ -70,6 +70,33 @@ to both checked rather than showing an empty result.
 navigator on `/matches/history`. Clamped so a hand-edited URL can't request
 a future month.
 
+### 2.1 Filter bar redesign, League/Knockout and One-Day (December 2026)
+
+> Supersedes the "checkboxes" wording above: Format and Defending/Chasing are
+> now All / A / B switches, and the URL values are unchanged.
+
+- **New filters:** Stage (`?stage=league|knockout`, from `bookings.stage_type`,
+  NULL counts as league) and Tournament type (`?event=oneday|regular`, from
+  `tournaments.is_one_day`). Same names and rules as Team Record
+  (`team-stats.md` §4/§4.1). They apply to **every** view, including Monthly and
+  the Centuries/5-wicket lists, because they are resolved in
+  `getScopedMatchIds()`. Pure rules and tests: `src/lib/leaderboardScope.ts`.
+- **Small samples:** Knockout-only or One-Day-only sets `scoped`, so the Honor
+  Board uses the same 1-game bar and always-open lists as a tournament/ground
+  filter (9 knockout and 14 one-day matches in 2026). The glossary names the scope.
+- Picking a tournament type narrows the Tournament list to that type; a selected
+  tournament of the other type falls back to All.
+- **Layout** (`LeaderboardFilterBar.tsx`): on `md`+ a labelled bar where each
+  change applies at once; on phones a "Filters" button, a removable chip per
+  active filter, and a bottom sheet that stages changes until "Apply filters".
+  Sub-tabs are one scrolling underline row. Touch targets are 40px+ (most 44px+),
+  and selects are 16px on phones so iOS doesn't zoom. Innings stays MVP-only.
+- Filter changes use `router.replace(..., { scroll: false })` in a transition:
+  the bar dims while the server responds and the page doesn't jump to the top.
+- **Table** (`LeaderboardTable.tsx`): numbers right-aligned with tabular figures,
+  header sort controls are real buttons with `aria-sort`, and phone padding is
+  tighter ("Dis" for Dismissals) so the MVP column fits at 390px.
+
 ---
 
 ## 3. Data Layer — `src/lib/playerStats.ts`
@@ -914,6 +941,8 @@ dropdown to match what already worked underneath it.
 | `supabase/migrations/054_tournament_is_practice.sql` | `tournaments.is_practice` flag (§10) |
 | `src/lib/leaderboardMilestones.ts` | Plain thresholds/tie-handling module (§7) — the fix for §8's incident |
 | `src/lib/leaderboardGlossary.ts` | `buildOverallGlossary()`/`buildMonthlyGlossary()`/`buildDetailedGlossary()` — server-side, quotes real thresholds |
+| `src/components/leaderboard/LeaderboardFilterBar.tsx` | Filter bar / phone bottom sheet (§2.1) |
+| `src/lib/leaderboardScope.ts` (+ `.test.ts`) | League/Knockout and One-Day/Regular parsing and matching (§2.1) |
 | `src/components/leaderboard/LeaderboardFilters.tsx` | Nav tree + filter bar (§2) — pushes `searchParams`, page re-fetches server-side; exports `pillClass()`, reused by `PitchTypeTabs.tsx` (§6.2) |
 | `src/components/leaderboard/LeaderboardMilestones.tsx` | Overall tab — tie-inclusive cards (§4) + year-scoped collapsible bands (§5) + Tournament/Ground-scoped always-open lists (§5.1) + Most Dismissals (§6) |
 | `src/components/leaderboard/LeaderboardMonthly.tsx` | Monthly tab — single-winner cards + always-open Centuries/Half-Centuries/5-Wicket/3-Wicket Hauls panels (trimmed to 2, then Half-Centuries/3-Wicket Hauls restored on Monthly only, §5.1) |

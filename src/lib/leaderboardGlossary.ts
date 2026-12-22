@@ -7,6 +7,7 @@
 // builder below quotes the real number currently in effect.
 
 import { minGamesThreshold, minDismissalsThreshold, MIN_BALLS_FOR_ECONOMY, MIN_BALLS_FOR_STRIKE_RATE, MIN_BALLS_FOR_STRIKE_RATE_OVERALL } from '@/lib/leaderboardMilestones'
+import { isSmallSampleScope, scopeSuffix, type EventFilter, type StageFilter } from '@/lib/leaderboardScope'
 import type { TableCategory } from '@/components/leaderboard/LeaderboardFilters'
 
 export interface GlossaryEntry {
@@ -20,11 +21,11 @@ function scopeDescriptor(year: number | 'all', tournamentName: string | null, gr
   return year === 'all' ? 'all-time' : `in ${year}`
 }
 
-export function buildOverallGlossary(year: number | 'all', tournamentName: string | null, groundName: string | null): GlossaryEntry[] {
-  const scoped = !!(tournamentName || groundName)
+export function buildOverallGlossary(year: number | 'all', tournamentName: string | null, groundName: string | null, stage?: StageFilter, event?: EventFilter): GlossaryEntry[] {
+  const scoped = !!(tournamentName || groundName) || isSmallSampleScope(stage, event)
   const minGames = minGamesThreshold(year, scoped)
   const minDismissals = minDismissalsThreshold(year, scoped)
-  const scope = scopeDescriptor(year, tournamentName, groundName)
+  const scope = scopeDescriptor(year, tournamentName, groundName) + scopeSuffix(stage, event)
   const qualifier = `at least ${minGames} game${minGames === 1 ? '' : 's'} ${scope}`
   const inningsQualifier = `at least ${minGames} batting innings ${scope}`
   const entries: GlossaryEntry[] = [
@@ -59,7 +60,8 @@ export function buildOverallGlossary(year: number | 'all', tournamentName: strin
   return entries
 }
 
-export function buildMonthlyGlossary(monthLabel: string): GlossaryEntry[] {
+export function buildMonthlyGlossary(month: string, stage?: StageFilter, event?: EventFilter): GlossaryEntry[] {
+  const monthLabel = month + scopeSuffix(stage, event)
   return [
     { term: 'Top MVP / Top Run Scorer / Top Wicket Taker', definition: `Highest MVP points / runs / wickets among players who played at least 1 game in ${monthLabel}.` },
     { term: 'Best Average', definition: `Highest batting average — runs ÷ dismissals, not-out innings excluded — among players with at least 1 batting innings in ${monthLabel}.` },

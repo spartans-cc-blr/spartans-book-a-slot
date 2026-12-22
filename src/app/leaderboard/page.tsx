@@ -22,6 +22,7 @@ import { getMonthSyncStatus } from '@/lib/monthlyRecognition'
 import { availablePhases, isPhaseKey, itemsForPhase, itemsFromRows, itemsFromPhaseTotals, isFullyCovered, stackedAllPasses, PHASE_FULL_MIN_BALLS, PHASE_MIN_BALLS } from '@/lib/bowlingPhaseLeaders'
 import { PHASE_KEYS, PHASE_LABEL, phaseRangeLabel } from '@/lib/ballByBall'
 import { MIN_BALLS_FOR_ECONOMY } from '@/lib/leaderboardMilestones'
+import { isSmallSampleScope, matchesEvent, parseEvent, parseStage } from '@/lib/leaderboardScope'
 import type { PitchType } from '@/types'
 import type { Metadata } from 'next'
 
@@ -49,7 +50,7 @@ function isPitchType(v: string | undefined): v is PitchType {
 export default async function LeaderboardPage({
   searchParams,
 }: {
-  searchParams?: { year?: string; month?: string; tournament?: string; ground?: string; category?: string; format?: string; innings?: string; pitch?: string; phase?: string }
+  searchParams?: { year?: string; month?: string; tournament?: string; ground?: string; category?: string; format?: string; innings?: string; stage?: string; event?: string; pitch?: string; phase?: string }
 }) {
   const session = await getServerSession(authOptions)
   const user = session?.user as any
@@ -96,11 +97,15 @@ export default async function LeaderboardPage({
     inningsParam === 'defending' || inningsParam === 'chasing' ? [inningsParam] : undefined
   const innings: Set<InningsKey> = new Set(restrictedInnings ?? (['defending', 'chasing'] as InningsKey[]))
 
+  // League/Knockout and One Day/Regular — apply to every view, like Format.
+  const stage = parseStage(searchParams?.stage)
+  const event = parseEvent(searchParams?.event)
+
   // Tournament/Ground option lists are themselves scoped by the current
   // Format selection, so picking T20-only immediately narrows both
   // dropdowns to tournaments/grounds that actually have a T20 match.
   const supabase = createServiceClient()
-  const [{ tournaments, grounds }, availableMonths, myCricheroesUrl] = await Promise.all([
+  const [{ tournaments: allTournaments, grounds }, availableMonths, myCricheroesUrl] = await Promise.all([
     getFilterOptions(restrictedFormats),
     getAvailableMonths(),
     user?.playerId
@@ -108,6 +113,10 @@ export default async function LeaderboardPage({
           .then(({ data }) => data?.cricheroes_url ?? null)
       : Promise.resolve(null),
   ])
+
+  // Only offer tournaments of the chosen type, so One Day + a regular
+  // tournament can't be combined into a guaranteed-empty view.
+  const tournaments = allTournaments.filter(t => matchesEvent(t.isOneDay, event))
 
   // Year dropdown — derived from the same real match data `availableMonths`
   // already carries, instead of a fixed "current year + 2 back" list. That
@@ -138,6 +147,8 @@ export default async function LeaderboardPage({
     tournamentId: tournamentId === 'all' ? undefined : tournamentId,
     groundId: groundId === 'all' ? undefined : groundId,
     formats: restrictedFormats,
+    stage,
+    event,
     innings: category === 'mvp' ? restrictedInnings?.[0] : undefined,
   }
 
@@ -158,7 +169,7 @@ export default async function LeaderboardPage({
   // Tournament/Ground filter is active (scoped), matching the same scope as
   // `rows` below. Neither condition met ("All Time", no scope) keeps the
   // plain tied-cards Most 100s/50s treatment instead.
-  const scoped = !!(tournamentName || groundName)
+  const scoped = !!(tournamentName || groundName) || isSmallSampleScope(stage, event)
 
   // Every one of these is an independent analytics-DB read — none depends on
   // another's result — so they're fired together instead of one after
@@ -183,9 +194,9 @@ export default async function LeaderboardPage({
     // Partnerships renders its own charts, not a LeaderboardTable — skip
     // the (otherwise unused) per-player aggregate fetch entirely.
     category === 'partnerships' || category === 'breakthroughs' ? Promise.resolve([])
-      : category === 'monthly' ? getLeaderboard({ month, formats: restrictedFormats }) : getLeaderboard({ ...overallFilters, pitchType }),
-    category === 'monthly' ? getPerformances({ month, includePractice: true }) : Promise.resolve(null),
-    category === 'monthly' ? getPerformances({ month }) : Promise.resolve(null),
+      : category === 'monthly' ? getLeaderboard({ month, formats: restrictedFormats, stage, event }) : getLeaderboard({ ...overallFilters, pitchType }),
+    category === 'monthly' ? getPerformances({ month, stage, event, includePractice: true }) : Promise.resolve(null),
+    category === 'monthly' ? getPerformances({ month, stage, event }) : Promise.resolve(null),
     // WhatsApp share for the Monthly tab, open to any signed-in player — see
     // src/lib/monthlyRecognition.ts. The share button itself only renders
     // once every real match scheduled this month has a synced scorecard.
@@ -208,7 +219,7 @@ export default async function LeaderboardPage({
     category === 'bowling' && (restrictedFormats?.length === 1 || (!restrictedFormats && scoped))
       ? getBowlingPhaseLeaders({
           year: overallFilters.year, tournamentId: overallFilters.tournamentId, groundId: overallFilters.groundId,
-          format: restrictedFormats?.[0], pitchType,
+          format: restrictedFormats?.[0], stage, event, pitchType,
         }).catch(err => { console.error('[leaderboard] phase data failed:', err?.message ?? err); return null })
       : Promise.resolve(null),
   ])
@@ -226,8 +237,8 @@ export default async function LeaderboardPage({
     : category === 'partnerships' ? 'Partnerships'
     : category === 'breakthroughs' ? 'Breakthroughs'
     : detailedGlossaryTitle(category)
-  const glossaryEntries = category === 'overall' ? buildOverallGlossary(year, tournamentName, groundName)
-    : category === 'monthly' ? buildMonthlyGlossary(monthLabel(month))
+  const glossaryEntries = category === 'overall' ? buildOverallGlossary(year, tournamentName, groundName, stage, event)
+    : category === 'monthly' ? buildMonthlyGlossary(monthLabel(month), stage, event)
     : category === 'partnerships' ? buildPartnershipsGlossary()
     : category === 'breakthroughs' ? buildBreakthroughsGlossary()
     : buildDetailedGlossary(category)
@@ -280,7 +291,7 @@ export default async function LeaderboardPage({
         <LeaderboardFilters
           years={availableYears}
           months={availableMonths}
-          tournaments={tournaments}
+          tournaments={allTournaments}
           grounds={grounds}
           year={year}
           month={month}
@@ -288,6 +299,8 @@ export default async function LeaderboardPage({
           groundId={groundId}
           formats={formats}
           innings={innings}
+          stage={stage}
+          event={event}
           category={category}
           monthFullLabel={category === 'monthly' ? monthLabel(month) : null}
           monthSyncStatus={monthSyncStatus}
