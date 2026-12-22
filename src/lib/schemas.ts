@@ -532,3 +532,6 @@ export const financeOpeningSchema = z.object({
   line_key: z.string().min(1).max(60),
   amount: z.number().finite().refine(v => Math.abs(v) <= 100000000, 'amount is too large'),
 }).strict()
+
+// ── DUES REMINDERS (/api/admin/dues) — see features/dues-reminders.md ──
+export const duesWhatsappSchema = z.object({ player_id: z.string().uuid() }).strict()
