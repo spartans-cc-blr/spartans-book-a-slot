@@ -239,11 +239,6 @@ function getCounts(
   return counts
 }
 
-function isWeekendDate(dateStr: string): boolean {
-  const dow = new Date(dateStr + 'T00:00:00').getDay()
-  return dow === 0 || dow === 6
-}
-
 function isoWeekKey(dateStr: string): string {
   const d = new Date(dateStr + 'T00:00:00')
   const day = d.getDay()
@@ -2233,7 +2228,6 @@ export function CaptainsCornerGrid({ weekLabel, bookings, players, availMap, squ
 
   const [view, setView] = useState<'slot' | 'matrix'>('slot')
   const [keyOpen, setKeyOpen] = useState(false)
-  const weekendBookings = bookings.filter(b => isWeekendDate(b.game_date))
 
   // Lift selected state up so all SlotCards share cross-slot awareness
   // Initialise from initialSquadMap so DB state is reflected on load
@@ -2375,10 +2369,8 @@ export function CaptainsCornerGrid({ weekLabel, bookings, players, availMap, squ
 
       {view === 'matrix' && (
         <div className="bg-[var(--captains-card-bg)] dark:bg-ink-3 border border-[var(--captains-card-border)] dark:border-ink-5 rounded overflow-hidden">
-          {weekendBookings.length > 0
-            ? <MatrixView bookings={weekendBookings} players={players} availMap={availMap} liveSquadMap={liveSquadMap} statusMap={statusMap} />
-            : <p className="px-4 py-6 font-rajdhani text-sm text-[var(--captains-text-muted)] dark:text-zinc-600 text-center">No weekend games this week.</p>
-          }
+          {/* Every game in the week, weekdays included — same list as Per Slot. */}
+          <MatrixView bookings={bookings} players={players} availMap={availMap} liveSquadMap={liveSquadMap} statusMap={statusMap} />
         </div>
       )}
     </div>
