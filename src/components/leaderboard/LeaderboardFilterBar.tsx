@@ -129,17 +129,18 @@ function Controls({ values, onChange, tournaments, grounds, showInnings, showPla
 
 const LABEL = 'block mb-1.5 font-rajdhani text-xs font-semibold text-[var(--stats-text-muted)]'
 
-function Toggle({ label, value, options, onSelect }: {
-  label: string; value: string; options: { value: string; label: string }[]; onSelect: (v: string) => void
+// Also used by PitchTypeTabs and PhaseTabs, so every switch on the page matches.
+export function Toggle({ label, value, options, onSelect }: {
+  label: string; value: string; options: { value: string; label: string; title?: string }[]; onSelect: (v: string) => void
 }) {
   const id = useId()
   return (
     <div role="group" aria-labelledby={id}>
       <span id={id} className={LABEL}>{label}</span>
-      <div className="flex gap-1 p-1 rounded-lg bg-[var(--stats-row-bg)] border border-[var(--stats-card-border)]">
+      <div className="flex md:w-fit gap-1 p-1 rounded-lg bg-[var(--stats-row-bg)] border border-[var(--stats-card-border)]">
         {options.map(o => (
-          <button key={o.value} onClick={() => onSelect(o.value)} aria-pressed={value === o.value}
-            className={`press flex-1 md:flex-none px-3 min-h-[40px] md:min-h-[30px] rounded-md font-rajdhani text-sm font-semibold whitespace-nowrap transition-colors
+          <button key={o.value} onClick={() => onSelect(o.value)} aria-pressed={value === o.value} title={o.title}
+            className={`press flex-1 md:flex-none px-2 md:px-3 min-h-[40px] md:min-h-[30px] rounded-md font-rajdhani text-sm font-semibold whitespace-nowrap transition-colors
               ${value !== o.value ? 'text-[var(--stats-text-muted)] hover:text-[var(--stats-text)]'
                 : o.value === '' ? 'bg-[var(--stats-card-border)] text-[var(--stats-text)]'
                 : 'bg-[var(--fx-selected-bg)] text-[var(--fx-selected-text)]'}`}>

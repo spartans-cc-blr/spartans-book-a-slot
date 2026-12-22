@@ -95,7 +95,10 @@ a future month.
   the bar dims while the server responds and the page doesn't jump to the top.
 - **Table** (`LeaderboardTable.tsx`): numbers right-aligned with tabular figures,
   header sort controls are real buttons with `aria-sort`, and phone padding is
-  tighter ("Dis" for Dismissals) so the MVP column fits at 390px.
+  tighter ("Dis" for Dismissals) so every Detailed table fits at
+  390px. Bat and Bowl hide the M column below `md` (`wideOnly`); Inn stays.
+- Pitch Type and Phase tabs (§6.2, §6.2.3) use the same exported `Toggle` switch,
+  replacing the old `pillClass()` pills (removed).
 
 ---
 

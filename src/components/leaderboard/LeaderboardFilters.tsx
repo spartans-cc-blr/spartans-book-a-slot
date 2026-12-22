@@ -53,15 +53,6 @@ const DETAILED_LABEL: Record<DetailedCategory, string> = {
   mvp: 'MVP', batting: 'Bat', bowling: 'Bowl', fielding: 'Field', partnerships: 'Partnerships', breakthroughs: 'Breakthroughs',
 }
 
-// Exported so PitchTypeTabs.tsx (Detailed → Bat/Bowl's pitch-type tab row)
-// reuses this exact pill treatment instead of a second, drifting copy.
-export function pillClass(active: boolean): string {
-  return `font-rajdhani text-xs font-bold tracking-widest uppercase px-3 py-1.5 rounded border transition-colors whitespace-nowrap
-    ${active
-      ? 'bg-[var(--stats-badge-bg)] dark:bg-gold/20 border-[var(--stats-accent-dim)] dark:border-gold-dim text-[var(--stats-accent)] dark:text-gold'
-      : 'border-[var(--stats-card-border)] dark:border-ink-5 text-[var(--stats-text-muted)] dark:text-zinc-500 hover:text-[var(--stats-text-2)] dark:hover:text-zinc-300'}`
-}
-
 function shiftMonth(m: string, delta: number): string {
   const [y, mo] = m.split('-').map(Number)
   const d = new Date(Date.UTC(y, mo - 1 + delta, 1))

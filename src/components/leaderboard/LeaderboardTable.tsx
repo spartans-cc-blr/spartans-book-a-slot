@@ -46,16 +46,16 @@ function formatStatValue(v: number | null, key: SortKey): string {
   return DECIMAL_KEYS.has(key) ? v.toFixed(2) : String(v)
 }
 
-const COLUMNS: Record<TableCategory, { key: SortKey; label: string; short?: string }[]> = {
+const COLUMNS: Record<TableCategory, { key: SortKey; label: string; short?: string; wideOnly?: boolean }[]> = {
   batting: [
-    { key: 'matches', label: 'M' },
+    { key: 'matches', label: 'M', wideOnly: true }, // hidden on phones — Inn says more and the row must fit
     { key: 'battingInnings', label: 'Inn' },
     { key: 'runs', label: 'Runs' },
     { key: 'battingAverage', label: 'Avg' },
     { key: 'strikeRate', label: 'S/R' },
   ],
   bowling: [
-    { key: 'matches', label: 'M' },
+    { key: 'matches', label: 'M', wideOnly: true }, // hidden on phones — Inn says more and the row must fit
     { key: 'bowlingInnings', label: 'Inn' },
     { key: 'wickets', label: 'Wkts' },
     { key: 'economy', label: 'Econ' },
@@ -145,10 +145,10 @@ export function LeaderboardTable({ rows, category, tournamentFiltered }: {
         <table className="w-full">
           <thead>
             <tr className="border-b border-[var(--stats-card-border)] dark:border-ink-5 bg-[var(--stats-row-bg)] dark:bg-ink-4">
-              <th scope="col" className={`${TH} pl-3 pr-1 md:px-4 text-left`}>#</th>
-              <th scope="col" className={`${TH} px-1.5 md:px-4 text-left`}>Player</th>
+              <th scope="col" className={`${TH} pl-2 pr-0.5 md:px-4 text-left`}>#</th>
+              <th scope="col" className={`${TH} px-1 md:px-4 text-left`}>Player</th>
               {columns.map(col => (
-                <th key={col.key} scope="col" className={`${TH} text-right last:pr-2 md:last:pr-0`}
+                <th key={col.key} scope="col" className={`${TH} text-right last:pr-1 md:last:pr-0 ${col.wideOnly ? 'hidden md:table-cell' : ''}`}
                   aria-sort={sortKey === col.key ? (sortDesc ? 'descending' : 'ascending') : undefined}>
                   <button onClick={() => handleSort(col.key)} title={col.label}
                     className={`w-full min-h-[44px] px-1 md:px-4 text-right font-bold whitespace-nowrap transition-colors
@@ -166,14 +166,14 @@ export function LeaderboardTable({ rows, category, tournamentFiltered }: {
             )}
             {sorted.map((row, i) => (
               <tr key={row.playerId} className="border-b border-[var(--stats-divider)] dark:border-ink-4 hover:bg-[var(--stats-row-hover)] dark:hover:bg-ink-4 transition-colors">
-                <td className="pl-3 pr-1 md:px-4 py-3 font-rajdhani text-sm tabular-nums text-[var(--stats-text-muted)]">{i + 1}</td>
-                <td className="px-1.5 md:px-4 py-3 font-rajdhani text-sm text-[var(--stats-text)] dark:text-parchment">
+                <td className="pl-2 pr-0.5 md:px-4 py-3 font-rajdhani text-sm tabular-nums text-[var(--stats-text-muted)]">{i + 1}</td>
+                <td className="px-1 md:px-4 py-3 font-rajdhani text-sm text-[var(--stats-text)] dark:text-parchment">
                   <PlayerNameLink name={row.playerName} playerId={row.playerId} cricHeroesUrl={row.cricheroesUrl} />
                   {caps?.ids.has(row.playerId) && <CapIcon kind={caps.kind} />}
                 </td>
                 {columns.map(col => (
                   <td key={col.key}
-                    className={`px-1 last:pr-3 md:last:pr-4 md:px-4 py-3 font-rajdhani text-sm text-right tabular-nums ${sortKey === col.key ? 'text-[var(--stats-badge-text)] font-bold' : 'text-[var(--stats-text-2)] dark:text-zinc-400'}`}>
+                    className={`px-1 last:pr-2 md:last:pr-4 md:px-4 py-3 font-rajdhani text-[13px] md:text-sm text-right tabular-nums ${col.wideOnly ? 'hidden md:table-cell' : ''} ${sortKey === col.key ? 'text-[var(--stats-badge-text)] font-bold' : 'text-[var(--stats-text-2)] dark:text-zinc-400'}`}>
                     {formatStatValue(statValue(row, col.key), col.key)}
                   </td>
                 ))}
