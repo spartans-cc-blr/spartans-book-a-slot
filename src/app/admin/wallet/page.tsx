@@ -4,7 +4,7 @@
 // through /admin/bookings/[id] one match at a time (apply fees). See
 // features/wallet-ledger.md.
 //
-// Three sections, most-actionable first:
+// Four sections, most-actionable first:
 //   1. Pending Fee Applications — every booking whose scorecard has synced
 //      with a fee configured and a squad announced, but no fee applied yet
 //      (reuses the same resolver the fee-reminder push/modal already use —
@@ -13,17 +13,20 @@
 //      per-player unit-override complexity that belongs on the booking
 //      page, not duplicated here. This section just means an admin no
 //      longer has to remember which matches need it or go looking.
-//   2. Player Wallet — search any player, see (and correct) their full
+//   2. Outstanding Dues — who owes, with a WhatsApp reminder button
+//      (features/dues-reminders.md).
+//   3. Player Wallet — search any player, see (and correct) their full
 //      statement, or record a quick top-up/debit — all via the same
 //      WalletStatementClient the player-facing /wallet page uses, just
 //      with `admin` turned on.
-//   3. Recent Transactions (club-wide) — a live feed across every player.
-//      Clicking a row selects that player into section 2 rather than
+//   4. Recent Transactions (club-wide) — a live feed across every player.
+//      Clicking a row selects that player into section 3 rather than
 //      duplicating the edit UI a second time here.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { WalletStatementClient } from '@/components/wallet/WalletStatementClient'
+import { DuesList } from '@/components/admin/DuesList'
 import { WalletExportMenu } from '@/components/admin/WalletExportMenu'
 
 type PlayerOption = { id: string; name: string; wallet_balance: number }
@@ -59,6 +62,10 @@ export default function AdminWalletPage() {
   const [players, setPlayers] = useState<PlayerOption[]>([])
   const [search, setSearch] = useState('')
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerOption | null>(null)
+
+  // Bumped when a statement is closed, so a top-up made there updates the dues list.
+  const [duesRefresh, setDuesRefresh] = useState(0)
+  const playerWalletRef = useRef<HTMLElement>(null)
 
   const [pending, setPending] = useState<PendingFeeBooking[] | null>(null)
 
@@ -141,8 +148,13 @@ export default function AdminWalletPage() {
         )}
       </section>
 
+      <DuesList refreshKey={duesRefresh} onSelect={p => {
+        selectPlayer(p)
+        playerWalletRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }} />
+
       {/* ── Player Wallet — search, view/correct statement, quick top-up ── */}
-      <section className="mb-8">
+      <section ref={playerWalletRef} className="mb-8">
         <h2 className="font-cinzel text-sm text-amber-700 dark:text-gold font-semibold mb-3">Player Wallet</h2>
 
         {!selectedPlayer ? (
@@ -164,11 +176,11 @@ export default function AdminWalletPage() {
           </div>
         ) : (
           <div>
-            <button onClick={() => setSelectedPlayer(null)}
+            <button onClick={() => { setSelectedPlayer(null); setDuesRefresh(n => n + 1) }}
               className="font-rajdhani text-xs text-gold-dim hover:text-amber-700 dark:hover:text-gold mb-3 transition-colors">
               ← Search a different player
             </button>
-            <WalletStatementClient playerId={selectedPlayer.id} admin />
+            <WalletStatementClient key={selectedPlayer.id} playerId={selectedPlayer.id} admin />
           </div>
         )}
       </section>

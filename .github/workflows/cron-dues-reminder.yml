@@ -1,0 +1,25 @@
+name: Cron — dues-reminder
+
+# Weekly push to players with outstanding wallet dues, Saturday late morning
+# IST. The only trigger (no vercel.json entry: Hobby doesn't fire day-of-week
+# schedules). The second slot covers GitHub skipping the first; the route
+# sends at most one push per player per week, so running twice is harmless.
+# See .claude/rules/features/dues-reminders.md.
+
+on:
+  schedule:
+    - cron: '23 5 * * 6'   # 10:53 IST
+    - cron: '47 7 * * 6'   # 13:17 IST
+  workflow_dispatch: {}
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call dues-reminder cron endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 70 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://hub.spartanscricketclub.in/api/cron/dues-reminder

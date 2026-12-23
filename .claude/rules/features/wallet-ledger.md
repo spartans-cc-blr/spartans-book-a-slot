@@ -421,6 +421,12 @@ only 2-child `justify-between`, which doesn't have this ambiguity).
 
 ---
 
+### 7.3 Outstanding Dues list (December 2026)
+
+`/admin/wallet` lists everyone with a negative balance, with a WhatsApp reminder button, and `/wallet` shows the club UPI ID to a player in dues. See `dues-reminders.md`.
+
+---
+
 ## 8. Database
 
 ### `wallet_transactions` — extended, not replaced

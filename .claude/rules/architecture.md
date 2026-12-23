@@ -302,6 +302,7 @@ Access here is genuinely mixed per-route rather than one role — see
 | `/api/admin/finance/entries`, `/bank-balance`, `/opening` | POST/DELETE, POST, PUT | Admin | Manual balance-sheet entries, bank balance, opening figures; see `features/finance-balance-sheet.md` |
 | `/api/admin/record-breaks` (+ `/[id]` PATCH) | GET, PATCH | Admin | Record-break inbox: list, and mark a break shared / ignored / pending; see `features/record-breaking.md` |
 | `/api/admin/record-book` | GET | Admin | Every current club record — the baseline new scorecards are checked against ("Current records" tab of `/admin/records`); see `features/record-breaking.md` §3.1 |
+| `/api/admin/dues` | GET, POST | Admin | Players with a negative wallet balance; POST records a WhatsApp reminder; see `features/dues-reminders.md` |
 | `/api/admin/fee-reminders` | GET | Admin | Every currently fee-pending booking (scorecard synced, fee configured, squad announced, not yet applied/externally-reconciled) — feeds the admin-only fee reminder modal, and `/admin/wallet`'s pending-fees section; see `features/fee-reminders.md` |
 | `/api/admin/wallet/export` | GET | Admin | Downloadable wallet report (`.xls`, no new npm dependency) for `/admin/wallet`'s top-right "⬇ Export" menu — a Summary sheet (player + balance) and a Detailed sheet (player, transaction, running total); see `features/wallet-ledger.md` §16 |
  
@@ -320,6 +321,7 @@ Access here is genuinely mixed per-route rather than one role — see
 | `/api/cron/backfill-scorecards` | GET | `CRON_SECRET` bearer | Twice daily, 13:00 & 19:00 IST, GitHub Actions only — no `vercel.json` entry as of 2026-09-28, see below (moved off 07:00 on 2026-08-01 — no games are played 19:00–07:00 IST, so that slot was dead time; the morning slot itself moved 12:00→13:00 IST on 2026-08-08) — fetches scorecards directly from CricHeroes for past unsynced bookings, self-healing (queries *all* backlog, not just yesterday), capped at 3/run; see `features/post-match-scorecard.md` |
 | `/api/cron/sync-player-status` | GET | `CRON_SECRET` bearer | Daily at 02:00 IST — recomputes every non-expelled player's `active`/`inactive` status from 42-day availability signal; see `features/gc-players.md` |
 | `/api/cron/availability-nudge` | GET | `CRON_SECRET` bearer | Sun–Wed at 20:45 IST — personalised push reminders for `nextLockWeekend` gaps; see `features/availability-nudge.md` |
+| `/api/cron/dues-reminder` | GET | `CRON_SECRET` bearer | Saturdays ~10:53 IST, GitHub Actions only: one push a week to players owing ₹100+; see `features/dues-reminders.md` |
 | `/api/cron/reservation-expiry-reminders` | GET | `CRON_SECRET` bearer | Hourly, GitHub Actions only — no `vercel.json` entry, since Vercel Hobby rejects the whole deploy for any sub-daily cron — alerts every admin 24h/12h/1h before a `soft_block` reservation's `reserved_until` deadline, so they can nudge the organiser before the slot auto-expires; see `features/reservation-expiry-reminders.md` |
 
 > **GitHub Actions backstop (added 2026-07-16):** Vercel Hobby's own cron
@@ -508,6 +510,10 @@ anon/authenticated policies** — service role only.
 #### `record_breaks`
 `id, booking_id FK, record_key, scope_key, title, scope_label, holder, display, prev_holder, prev_display, game_date, opponent_name, message, status ('pending'|'shared'|'ignored'), decided_by, decided_at, created_at`
 `UNIQUE(booking_id, record_key, scope_key)`. Club records broken by a synced scorecard, detected in `syncMatchStatsForBooking()`; admin-only inbox, shared to WhatsApp or ignored by the admin. Migration `088_record_breaks.sql`. **RLS enabled, no anon/authenticated policies.** See `features/record-breaking.md`.
+
+#### `dues_reminders`
+`id, player_id FK, channel ('push'|'whatsapp'), week_start, balance, status, error_message, sent_by, created_at`
+Log of dues reminders; a partial unique index on `(player_id, week_start)` for pushes is the once-a-week guard. RLS on, service role only. Migration `094_dues_reminders.sql`; see `features/dues-reminders.md`.
 
 #### `wallet_transfers`
 `id, sponsor_player_id FK, beneficiary_player_id FK, amount, reason, sponsor_transaction_id FK (nullable), beneficiary_transaction_id FK (nullable), created_by, created_at`
@@ -953,6 +959,7 @@ Next.js API Routes (server-side)
 | `MICROSERVICE_URL` | None | No | Render URL for the `spartans-python` analytics microservice |
 | `MICROSERVICE_SECRET` | None | ✅ Yes | Shared secret for Hub ↔ microservice requests; same value set on Render |
 | `NEXT_PUBLIC_PAGE_TRANSITIONS` | Public | No | `on` enables page transitions for everyone (motion Phase 3, `ui-theme.md` "Motion"); unset = off. Per-device override with `?vt=1` / `?vt=0` |
+| `CLUB_UPI_ID` | None | ⚠️ Not a secret, but contains a phone number and the repo is public: never commit it or make it `NEXT_PUBLIC_` | Club UPI ID in dues WhatsApp messages and on `/wallet` when the balance is negative — see `features/dues-reminders.md` |
 | `WHATSAPP_GROUP_INVITE_URL` | None | ⚠️ Not a secret in the credential sense, but sensitive — never `NEXT_PUBLIC_` | WhatsApp group invite link (`chat.whatsapp.com/...`); returned only in the `POST /api/players/register` response to a just-completed self-registration, never rendered on an unauthenticated page or included in the broadcast welcome push — see `features/push-notifications.md` |
  
 ### Rules enforced

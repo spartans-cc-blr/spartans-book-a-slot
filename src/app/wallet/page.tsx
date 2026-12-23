@@ -4,6 +4,8 @@ import { authOptions } from '@/lib/auth'
 import { SiteNav } from '@/components/ui/SiteNav'
 import { WalletStatementClient } from '@/components/wallet/WalletStatementClient'
 import { PendingFeesCard } from '@/components/wallet/PendingFeesCard'
+import { HowToPayCard } from '@/components/wallet/HowToPayCard'
+import { clubUpiId } from '@/lib/duesReminders'
 import { getPendingFeesForPlayer } from '@/lib/pendingPlayerFees'
 import { createServiceClient } from '@/lib/supabase'
 
@@ -24,6 +26,7 @@ export default async function WalletPage() {
     createServiceClient().from('players').select('wallet_balance').eq('id', player.playerId).single(),
   ])
   const balance = Number(balanceRow?.wallet_balance ?? 0)
+  const upiId = clubUpiId()
 
   return (
     <div className="min-h-screen bg-parchment dark:bg-ink grain">
@@ -33,6 +36,7 @@ export default async function WalletPage() {
         <p className="font-rajdhani text-[#78716C] dark:text-zinc-500 text-sm mb-6">
           Every payment and match fee, newest first.
         </p>
+        {balance < 0 && upiId && <HowToPayCard balance={balance} upiId={upiId} />}
         <PendingFeesCard fees={pendingFees} balance={balance} />
         <WalletStatementClient />
       </main>
