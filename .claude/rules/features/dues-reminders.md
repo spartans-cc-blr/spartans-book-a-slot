@@ -33,7 +33,7 @@ A server-only Vercel env var (needs a redeploy after changing). **Never commit t
 
 ## 6. Database
 
-`dues_reminders`, migration `094_dues_reminders.sql`. RLS on, no policies (service role only). **Must be applied to the live Hub project before deploy**: without it the cron sends nothing and WhatsApp reminders aren't recorded (the list still loads).
+`dues_reminders`, migration `094_dues_reminders.sql`. RLS on, no policies (service role only). Applied to the live Hub project on 23 Dec 2026.
 
 ## 7. Security
 
