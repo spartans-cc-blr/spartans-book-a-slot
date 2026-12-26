@@ -4,6 +4,7 @@ import { getMutedKeysForPlayers } from '@/lib/notificationPrefsServer'
 import { createServiceClient } from '@/lib/supabase'
 import { getLatestAbsenceReasons } from '@/lib/leftClub'
 import { sendPushToPlayer, notifyGCs } from '@/lib/webpush'
+import { fetchAllPages } from '@/lib/fetchAllPages'
 import {
   fetchNextLockWeekendBookings,
   buildPlayerHistories,
@@ -96,13 +97,18 @@ export async function GET(req: NextRequest) {
     const playerIds = players.map(p => p.id)
 
     // Any existing response (Y/O/E/L) counts as a complete answer.
-    const { data: existingResponses } = await supabase
+    // Paged (up to bookings × roster rows) and throws on error: a failed
+    // read here would otherwise look like "nobody has answered" and nudge
+    // the whole roster. See fetchAllPages.ts.
+    const existingResponses = await fetchAllPages<{ player_id: string; booking_id: string; response: string }>(() => supabase
       .from('availability')
       .select('player_id, booking_id, response')
       .in('booking_id', bookingIds)
       .in('player_id', playerIds)
+      .order('id', { ascending: true }),
+      'availability-nudge.existingResponses')
 
-    const answeredKey = new Set((existingResponses ?? []).map(r => `${r.player_id}|${r.booking_id}`))
+    const answeredKey = new Set(existingResponses.map(r => `${r.player_id}|${r.booking_id}`))
 
     // Players who've already marked themselves available (Y/O/E — never L)
     // for a nextLockWeekend booking, keyed by player — feeds the
@@ -111,7 +117,7 @@ export async function GET(req: NextRequest) {
     // of (never in addition to) an availability ask.
     const bookingById = new Map(bookingList.map(b => [b.id, b]))
     const positiveBookingsByPlayer = new Map<string, NudgeBooking[]>()
-    for (const r of (existingResponses ?? [])) {
+    for (const r of existingResponses) {
       if (!['Y', 'O', 'E'].includes(r.response)) continue
       const booking = bookingById.get(r.booking_id)
       if (!booking) continue
