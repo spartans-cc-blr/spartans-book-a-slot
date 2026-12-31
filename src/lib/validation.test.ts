@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validateBooking } from './validation'
+import { canTakeOneDayCupGame, validateBooking } from './validation'
 import type { CreateBookingRequest } from '@/types'
 
 // Saturday 15 Aug 2026 style one-day cup: two T20s back to back.
@@ -36,5 +36,26 @@ describe('R5 and one-day tournaments', () => {
   it('still applies R6 to a one-day tournament', () => {
     const r = validateBooking(candidate('14:30'), [booked('12:30', 'T30', 'cup')], 'C', 'Cup', null, new Set(), [], true)
     expect(rules(r)).toContain('R6')
+  })
+})
+
+describe('canTakeOneDayCupGame', () => {
+  const cup = (slot: string, format = 'T20') => ({ ...booked(slot, format, 'cup'), tournament: { name: 'Cup', is_one_day: true } })
+  const other = (slot: string, format = 'T20') => ({ ...booked(slot, format, 'other'), tournament: { name: 'Other', is_one_day: false } })
+
+  it('offers the next slot of a one-day cup', () => {
+    expect(canTakeOneDayCupGame(DATE, '10:30', [cup('07:30')])).toBe(true)
+  })
+  it('is off when the blocking game is a regular tournament', () => {
+    expect(canTakeOneDayCupGame(DATE, '10:30', [other('12:30', 'T30')])).toBe(false)
+  })
+  it('is off when another tournament also blocks the slot', () => {
+    expect(canTakeOneDayCupGame(DATE, '10:30', [cup('07:30'), other('14:30')])).toBe(false)
+  })
+  it('is off when R6 would still refuse the cup game', () => {
+    expect(canTakeOneDayCupGame(DATE, '14:30', [cup('12:30', 'T30')])).toBe(false)
+  })
+  it('ignores a cup on another day', () => {
+    expect(canTakeOneDayCupGame('2026-08-16', '10:30', [cup('07:30')])).toBe(false)
   })
 })

@@ -7,7 +7,7 @@ import type {
   SlotTime,
   GameFormat,
 } from '@/types'
-import { KNOCKOUT_HOLD_REASON, isInformalFormat } from '@/types'
+import { KNOCKOUT_HOLD_REASON, SLOT_FORMATS, isInformalFormat } from '@/types'
 
 export function getWeekNumber(dateStr: string): number {
   return getISOWeek(parseISO(dateStr))
@@ -365,6 +365,33 @@ export function computeSlotStatus(
   }
 
   return 'open'
+}
+
+// Whether a blocked ('clash') slot could still take another game of a one-day
+// tournament already playing that day. Asks validateBooking() itself, so the
+// admin calendar's "One-day cup" shortcut only appears where the booking form
+// would accept the slot. R1/R3 (counts, not overlaps) are left to the form.
+export function canTakeOneDayCupGame(
+  date: string,
+  slotTime: SlotTime,
+  bookings: (Booking & { tournament?: any })[]
+): boolean {
+  const day = bookings.filter(b => b.game_date === date && b.status !== 'cancelled')
+  const cupIds = new Set(
+    day
+      .filter(b => b.status === 'confirmed' && b.tournament_id && b.tournament?.is_one_day)
+      .map(b => b.tournament_id as string)
+  )
+  const formats = SLOT_FORMATS[slotTime].filter(f => !isInformalFormat(f))
+  return Array.from(cupIds).some(tournament_id =>
+    formats.some(format => {
+      const { errors } = validateBooking(
+        { game_date: date, slot_time: slotTime, format, tournament_id },
+        day, '', '', null, new Set(), [], true
+      )
+      return !errors.some(e => e.rule === 'R4' || e.rule === 'R5' || e.rule === 'R6' || e.rule === 'R7')
+    })
+  )
 }
 
 // Given a slot whose computeSlotStatus() came back 'clash', identifies

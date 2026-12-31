@@ -899,7 +899,8 @@ needed, add one later the way Practice has one.
   `/api/soft-blocks` (each reads `tournaments.is_one_day`); the organiser
   self-service suggestion engine doesn't pass it (one-day cups aren't booked
   that way). In the admin calendar a clash slot ("Play in progress") now
-  links to the booking form ("＋ One-day cup"); the server still rejects it
+  links to the booking form ("＋ One-day cup"), only when a one-day tournament
+  already plays that day and its next game would fit (`admin-matches-view.md` §3); the server still rejects it
   unless the chosen tournament is one-day and the clash is with its own game.
   Tests: `src/lib/validation.test.ts`.
 - Not used anywhere else yet. Availability Patterns' Holiday day type

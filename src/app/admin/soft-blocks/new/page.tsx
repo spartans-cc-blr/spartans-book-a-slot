@@ -3,6 +3,7 @@
 import { Suspense, useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { SLOT_TIMES, SLOT_FORMATS, BLOCK_REASONS, KNOCKOUT_HOLD_REASON } from '@/types'
+import { WeekendFullWarning } from '@/components/admin/WeekendFullWarning'
 import type { GameFormat } from '@/types'
 import type { KnockoutConflict } from '@/app/api/soft-blocks/route'
 
@@ -273,6 +274,8 @@ function NewSoftBlockForm() {
               the public schedule. No reason is displayed. You can release them anytime from the dashboard.
             </p>
           </div>
+
+          <WeekendFullWarning date={gameDate} kind={isKnockout ? 'knockout' : 'block'} />
 
           {error && (
             <div className="bg-red-50 dark:bg-red-950 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-400 font-rajdhani text-sm px-4 py-3 rounded">

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { computeSlotStatus } from '@/lib/validation'
+import { canTakeOneDayCupGame, computeSlotStatus } from '@/lib/validation'
 import { buildWhatsAppLink } from '@/lib/whatsapp'
 import { addDays, format, parseISO, formatDistanceToNow } from 'date-fns'
 import type { SlotTime, SlotStatus, WeekAvailability, DayAvailability, SlotInfo } from '@/types'
@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
   // app. Matches this route's own documented contract in architecture.md
   // (`bookings` — confirmed + soft_block, non-cancelled).
   const response = await fetch(
-    `${supabaseUrl}/rest/v1/bookings?status=neq.cancelled&order=game_date,slot_time&limit=1000&select=*,tournament:tournaments(name)`,
+    `${supabaseUrl}/rest/v1/bookings?status=neq.cancelled&order=game_date,slot_time&limit=1000&select=*,tournament:tournaments(name,is_one_day)`,
     {
       headers: {
         'apikey': supabaseKey,
@@ -139,6 +139,10 @@ export async function GET(req: NextRequest) {
             time,
             format: SLOT_LABELS[time],
           })
+        }
+
+        if (adminView && status === 'clash' && canTakeOneDayCupGame(dateStr, time, bookings ?? [])) {
+          slotInfo.one_day_cup = true
         }
 
         // Attach reservation details for soft_block (reserved) slots
