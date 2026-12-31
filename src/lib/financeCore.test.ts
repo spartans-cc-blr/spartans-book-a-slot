@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildBalanceSheet, financeColumns, istYear, formatRupees } from './financeCore'
+import { buildBalanceSheet, financeColumns, istYear, formatRupees, MANUAL_ENTRY_LINE_KEYS } from './financeCore'
 
 // Opening figures as read from the club spreadsheet on 10 Nov 2026.
 const opening = {
@@ -60,6 +60,20 @@ describe('buildBalanceSheet', () => {
       walletPositive: 20000, walletDues: 0, currentYear: 2027, bank: null,
     })
     expect(s.walletAfterAdvances).toBe(16000)
+  })
+
+  it('counts bank interest and charges in the totals and club fund, and shows them as zero until entered', () => {
+    const base = { opening, walletPositive: 1000, walletDues: 0, currentYear: 2027, bank: null }
+    const before = buildBalanceSheet({ ...base, live: {} })
+    expect(before.income.find(r => r.key === 'bank_interest')!.values).toEqual([0, 0, 0, 0])
+    expect(before.expenses.find(r => r.key === 'bank_charges')!.values).toEqual([0, 0, 0, 0])
+
+    const after = buildBalanceSheet({ ...base, live: { '2027': { bank_interest: 400, bank_charges: 50 } } })
+    expect(after.totalIncome[3]).toBe(400)
+    expect(after.totalExpenses[3]).toBe(50)
+    expect(after.clubFund - before.clubFund).toBeCloseTo(350)
+    expect(after.walletAfterAdvances).toBe(before.walletAfterAdvances)
+    expect(MANUAL_ENTRY_LINE_KEYS).toEqual(expect.arrayContaining(['bank_interest', 'bank_charges']))
   })
 })
 
