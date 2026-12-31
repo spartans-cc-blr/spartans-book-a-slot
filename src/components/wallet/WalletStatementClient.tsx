@@ -393,11 +393,11 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
         </div>
         {since && (
           <>
-            {/* The pre-ledger balance, so the figures visibly add up. */}
+            {/* The worked-out figure, not a manual override, so this always adds up. */}
             {openingBalance && (
               <p className="font-rajdhani text-sm text-[#57534E] dark:text-zinc-400 mt-4 flex justify-between gap-3">
-                <span>Brought forward from before {since}</span>
-                <span className="font-bold">{formatSigned(openingBalance.amount)}</span>
+                <span>Balance before {since}</span>
+                <span className="font-bold">{formatSigned(openingBalance.computed_amount)}</span>
               </p>
             )}
             <div className="grid grid-cols-2 gap-2.5 mt-2">
@@ -413,12 +413,7 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
                 <p className="font-rajdhani text-lg font-bold text-red-700 dark:text-red-400">{signedRupees(-totals.debits)}</p>
               </div>
             </div>
-            <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500 mt-2">Brought forward + credits − debits = current balance</p>
-            {admin && openingBalance?.is_override && openingBalance.amount !== openingBalance.computed_amount && (
-              <p className="font-rajdhani text-xs text-red-700 dark:text-red-400 mt-1">
-                The manual Brought Forward figure doesn’t match this ledger. {formatSigned(openingBalance.computed_amount)} would add up.
-              </p>
-            )}
+            <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500 mt-2">Earlier balance + credits − debits = current balance</p>
           </>
         )}
       </div>
