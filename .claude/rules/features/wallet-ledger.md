@@ -1185,9 +1185,12 @@ Side-by-side credit and debit lists were rejected: debits outnumber credits
 about three to one, and a split list breaks the running balance.
 
 **Statement (`/wallet` and the admin drill-down)**
-- Brought Forward, Credits and Debits sit under the balance and cover the
-  whole statement, so they visibly add up to it. If an admin's manual Brought
-  Forward doesn't tie out, admin mode says which figure would.
+- The earlier balance ("Balance before August 2026"), Credits and Debits sit
+  under the current balance, cover the whole statement and always add up to it.
+  The earlier balance is the computed figure, never a manual override: an
+  override is display-only and need not tie out. The Brought Forward row at the
+  end of the list still shows the override. A mismatch is not flagged, since the
+  club reconciles balances against its sheet.
 - All / Credits / Debits tabs with counts. Rows are grouped by IST month with
   subtotals; three months show first, then "Show Older Months".
 - Each row leads with its kind; match rows name the opponent and match date.
