@@ -8,7 +8,7 @@ import { getLeaderboardsByTournament } from '@/lib/playerStats'
 import type { Metadata } from 'next'
 import type { PlayerStatsTotals } from '@/types'
 import { KNOCKOUT_HOLD_REASON, isInformalFormat } from '@/types'
-import { istToday, isCompletedMatch, getSyncedBookingIds } from '@/lib/matchCompletion'
+import { istToday, isCompletedMatch, getSyncedBookingIds, oneDayCompletedAt } from '@/lib/matchCompletion'
 
 export const metadata: Metadata = { title: 'Tournament Planner — Spartans CC' }
 export const revalidate = 0
@@ -34,7 +34,7 @@ export default async function TournamentPlannerPage() {
         tournament:tournaments!bookings_tournament_id_fkey(
           id, name, organiser_name, organiser_contact,
           total_league_games, cricheroes_points_table_url,
-          captain_id, is_practice, intended_formats, completed_at, awaiting_next_stage_since,
+          captain_id, is_practice, is_one_day, intended_formats, completed_at, awaiting_next_stage_since,
           captains!tournaments_captain_id_fkey(id, name, player_id)
         )
       `)
@@ -143,7 +143,7 @@ export default async function TournamentPlannerPage() {
       .from('tournaments')
       .select(`
         id, name, organiser_name, organiser_contact,
-        total_league_games, cricheroes_points_table_url, captain_id, is_practice,
+        total_league_games, cricheroes_points_table_url, captain_id, is_practice, is_one_day,
         intended_formats, completed_at, awaiting_next_stage_since,
         captains!tournaments_captain_id_fkey(id, name, player_id)
       `)
@@ -172,8 +172,22 @@ export default async function TournamentPlannerPage() {
   const syncedToday = await getSyncedBookingIds(
     supabase, normalizedBookings.filter(b => b.game_date >= today).map(b => b.id),
   )
+  // One-day cups close themselves once their day has passed; every other
+  // tournament is only completed by the admin (tournaments.completed_at).
+  const gameDatesByTournament = new Map<string, string[]>()
+  for (const b of normalizedBookings) {
+    if (!b.tournament) continue
+    gameDatesByTournament.set(b.tournament.id, [...(gameDatesByTournament.get(b.tournament.id) ?? []), b.game_date])
+  }
   const bookings = normalizedBookings.map(b => ({
     ...b,
+    tournament: b.tournament?.is_one_day
+      ? {
+          ...b.tournament,
+          completed_at: b.tournament.completed_at
+            ?? oneDayCompletedAt(gameDatesByTournament.get(b.tournament.id) ?? [], today),
+        }
+      : b.tournament,
     match_result: b.match_id ? resultByMatchId.get(b.match_id) ?? null : null,
     played: isCompletedMatch(b, today, syncedToday),
   })) as unknown as Array<{
@@ -197,6 +211,7 @@ export default async function TournamentPlannerPage() {
       cricheroes_points_table_url: string | null
       captain_id: string | null
       is_practice: boolean
+      is_one_day: boolean
       intended_formats: string[] | null
       completed_at: string | null
       awaiting_next_stage_since: string | null
@@ -295,6 +310,7 @@ export default async function TournamentPlannerPage() {
       cricheroes_points_table_url: t.cricheroes_points_table_url,
       captain_id: t.captain_id,
       intended_formats: t.intended_formats,
+      is_one_day: t.is_one_day,
       completed_at: t.completed_at,
       awaiting_next_stage_since: t.awaiting_next_stage_since,
       captains: Array.isArray(t.captains) ? t.captains[0] ?? null : t.captains,
