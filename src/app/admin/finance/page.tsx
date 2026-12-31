@@ -6,6 +6,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { BalanceSheetView } from '@/components/finance/BalanceSheetView'
+import { FinancePdfButtons } from '@/components/finance/FinancePdfButtons'
 import { FinanceAdminClient } from '@/components/finance/FinanceAdminClient'
 import { getFinanceAdminData, FINANCE_CUTOVER_DATE } from '@/lib/finance'
 import { istToday } from '@/lib/matchCompletion'
@@ -42,6 +43,7 @@ export default async function AdminFinancePage() {
       )}
       {data && (
         <>
+          <FinancePdfButtons sheet={data.sheet} asOf={today} />
           <BalanceSheetView sheet={data.sheet} />
           <FinanceAdminClient
             sheet={data.sheet}

@@ -125,6 +125,10 @@ fetch server-side; there is no read API.
 | `src/lib/financeCore.ts` (+ `.test.ts`) | Lines, columns, `buildBalanceSheet()`; client-safe |
 | `src/lib/finance.ts` | Server fetch (`getBalanceSheet()`, `getFinanceAdminData()`), `recordOrganiserPayment()` |
 | `src/components/finance/BalanceSheetView.tsx` | The balance sheet (shared by both pages) |
+| `src/lib/financeReport.ts` (+ `.test.ts`) | Regroups the sheet into the plain-language leadership report (§8.2) |
+| `src/lib/financePdf.ts` | Draws that report as a PDF with jsPDF; dynamically imported only |
+| `src/components/finance/FinancePdfButtons.tsx` | Export PDF / Share PDF buttons on `/admin/finance` |
+| `public/fonts/rajdhani-*.ttf` | Embedded in the PDF for the ₹ sign (SIL OFL, `OFL.txt`) |
 | `src/components/finance/FinanceAdminClient.tsx` | Bank balance, entries, opening figures |
 | `src/app/admin/finance/page.tsx`, `src/app/gc/finance/page.tsx` | Pages |
 | `src/app/api/admin/finance/**` | Write routes |
@@ -134,13 +138,39 @@ fetch server-side; there is no read API.
 
 `BalanceSheetView` shows a "Columns:" toggle row above the tables. Every column except the latest (Till 2024, CY 2025 today) can be collapsed or expanded; they start **collapsed** so the current year fits on a phone, and the choice applies to both Receivables and Expenses (and on `/gc/finance`). Client-side state only, not persisted.
 
+## 8.2 Finance summary PDF (December 2026)
+
+**Export PDF** and, where the browser can share files, **Share PDF** at the top
+of `/admin/finance`. Admin only; not on `/gc/finance`. One A4 page for the
+leadership team, built in the browser from the sheet already on the page, so
+there is no read API and no server work. jsPDF loads only when a button is tapped.
+
+It uses the same figures as the page, worded for people who don't keep the books:
+
+- **Plain names and one-line notes** (`WORDING` in `financeReport.ts`). The
+  page itself keeps the legacy sheet's names.
+- **Opening and closing balance per year.** Total Balance covers all years, so
+  two or three years of income and expenses don't add up to it on their own.
+  The PDF shows the latest three calendar years at most; earlier ones, always
+  including Till 2024, are in the first opening balance.
+- **Today's pending dues are left out of money in** and stated separately. The
+  latest year's total is therefore lower than the page's Total Income by the dues.
+- Lines that are zero in every year shown are omitted.
+- The closing block becomes three boxes (total held, players' money, club
+  fund) plus the bank balance and whether it matches.
+
+A new line in `FINANCE_LINES` needs a `WORDING` entry, else the PDF uses the
+page label. The page holds every current line across three years; check the
+fit before adding more. Fonts must be the full `latin,latin-ext,devanagari`
+build: Google's default latin subset has no ₹, and jsPDF drops it silently.
+
 ## 9. Not built yet
 
 - **Sync to the Google Sheet.** Agreed design: a one-way push that overwrites
   separate Hub-owned tabs (never the hand-maintained ones). Needs a Google
   service account with edit access to the sheet and its key in Vercel.
 - Editing a manual entry (delete and re-add instead).
-- Drill-down from a line to the rows behind it, and an Excel/PDF export.
+- Drill-down from a line to the rows behind it, and an Excel export.
 - Importing historic rows; history is opening figures only, by decision.
 
 ---
