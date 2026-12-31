@@ -126,7 +126,8 @@ fetch server-side; there is no read API.
 | `src/lib/finance.ts` | Server fetch (`getBalanceSheet()`, `getFinanceAdminData()`), `recordOrganiserPayment()` |
 | `src/components/finance/BalanceSheetView.tsx` | The balance sheet (shared by both pages) |
 | `src/lib/financeReport.ts` (+ `.test.ts`) | Regroups the sheet into the plain-language leadership report (§8.2) |
-| `src/lib/financePdf.ts` | Draws that report as a PDF with jsPDF; dynamically imported only |
+| `src/lib/financeCharts.ts` (+ `.test.ts`) | Chart data for the PDF, including the fixed 2026 figures (§8.3) |
+| `src/lib/financePdf.ts` | Draws the report and charts as a PDF with jsPDF; dynamically imported only |
 | `src/components/finance/FinancePdfButtons.tsx` | Export PDF / Share PDF buttons on `/admin/finance` |
 | `public/fonts/rajdhani-*.ttf` | Embedded in the PDF for the ₹ sign (SIL OFL, `OFL.txt`) |
 | `src/components/finance/FinanceAdminClient.tsx` | Bank balance, entries, opening figures |
@@ -141,9 +142,9 @@ fetch server-side; there is no read API.
 ## 8.2 Finance summary PDF (December 2026)
 
 **Export PDF** and, where the browser can share files, **Share PDF** at the top
-of `/admin/finance`. Admin only; not on `/gc/finance`. One A4 page for the
-leadership team, built in the browser from the sheet already on the page, so
-there is no read API and no server work. jsPDF loads only when a button is tapped.
+of `/admin/finance`. Admin only; not on `/gc/finance`. An A4 summary page for the
+leadership team, plus a page of charts (§8.3), built in the browser from the sheet already on the page, so
+there is no read API. jsPDF loads only when a button is tapped.
 
 It uses the same figures as the page, worded for people who don't keep the books:
 
@@ -166,6 +167,27 @@ A new line in `FINANCE_LINES` needs a `WORDING` entry, else the PDF uses the
 page label. The page holds every current line across three years; check the
 fit before adding more. Fonts must be the full `latin,latin-ext,devanagari`
 build: Google's default latin subset has no ₹, and jsPDF drops it silently.
+
+## 8.3 Charts page (December 2026)
+
+Page 2 of the PDF redraws the three charts on the legacy sheet's "Metric
+Reporting" tab. `getFinanceCharts()` (`finance.ts`) fetches on the admin page
+only; `buildFinanceCharts()` (`financeCharts.ts`) does the maths. If the fetch
+fails, the page still loads and the PDF has the summary page only.
+
+| Chart | Source |
+|---|---|
+| Match fees by month (this year against last) | `organiser_payments` by match date plus manual Match Fees Paid entries, from 2027 |
+| Top 5 grounds by match fees | `organiser_payments` → booking's ground, else its tournament's. Shows last year until 10 games are paid |
+| Active players' wallets | Counts of active players owing, below, or above one average match fee (last 12 months of match-fee debits) |
+
+- **2026 is a fixed copy from the sheet** (`SHEET_MONTHLY_FEES`,
+  `SHEET_TOP_GROUNDS`), because the Hub only holds organiser payments from
+  November 2026. It is what players were charged, ₹439 above Match Fees Paid.
+- The sheet's wallet pie reads zero: it still looks for "Y" in the Active
+  column, which now holds Active / Inactive / Passive.
+- The tab's "top 5 players by match fees" table is left out on purpose, since
+  it names individuals. Keep this page to counts and totals.
 
 ## 9. Not built yet
 
