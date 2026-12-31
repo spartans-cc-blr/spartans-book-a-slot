@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { groupByMonth, istMonth, istMonthRange, monthsBetween, signedRupees, walletDetail, walletKind, walletTotals } from './walletView'
+import { groupByMonth, istMonth, istMonthRange, monthsBetween, periodBalance, signedRupees, walletDetail, walletKind, walletTotals } from './walletView'
 
 const tx = (type: 'credit' | 'debit', amount: number, reason: string, booking_id: string | null = null) =>
   ({ type, amount, reason, booking_id })
@@ -44,6 +44,22 @@ describe('months are IST calendar months', () => {
   it('groups newest-first rows', () => {
     const rows = ['2026-12-02T00:00:00Z', '2026-12-01T00:00:00Z', '2026-11-05T00:00:00Z'].map(created_at => ({ created_at }))
     expect(groupByMonth(rows).map(g => [g.month, g.rows.length])).toEqual([['2026-12', 2], ['2026-11', 1]])
+  })
+})
+
+describe('periodBalance', () => {
+  // Owed ₹750 before the ledger began, cleared it, then a fee and its payment.
+  const ledger = [
+    { ...tx('credit', 250, 'Dues clearance'), created_at: '2026-12-23T16:55:48Z' },
+    { ...tx('debit', 250, 'Membership fee — Q2 2026'), created_at: '2026-09-09T03:57:25Z' },
+    { ...tx('credit', 750, 'Dues clearance'), created_at: '2026-08-10T02:59:57Z' },
+  ]
+  it('explains the gap with the balance from before the ledger', () => {
+    expect(periodBalance(ledger, 0)).toEqual({ opening: -750, closing: 0, current: 0 })
+  })
+  it('gives the balance either side of one month', () => {
+    expect(periodBalance(ledger, 0, istMonthRange('2026-09'))).toEqual({ opening: 0, closing: -250, current: 0 })
+    expect(periodBalance(ledger, 0, istMonthRange('2026-12'))).toEqual({ opening: -250, closing: 0, current: 0 })
   })
 })
 

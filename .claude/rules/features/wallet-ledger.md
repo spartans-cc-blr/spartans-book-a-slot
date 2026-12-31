@@ -1185,9 +1185,9 @@ Side-by-side credit and debit lists were rejected: debits outnumber credits
 about three to one, and a split list breaks the running balance.
 
 **Statement (`/wallet` and the admin drill-down)**
-- Credits and Debits totals under the balance, covering the whole statement
-  ("Totals since August 2026"). With Brought Forward (when not overridden)
-  they add up to the current balance.
+- Brought Forward, Credits and Debits sit under the balance and cover the
+  whole statement, so they visibly add up to it. If an admin's manual Brought
+  Forward doesn't tie out, admin mode says which figure would.
 - All / Credits / Debits tabs with counts. Rows are grouped by IST month with
   subtotals; three months show first, then "Show Older Months".
 - Each row leads with its kind; match rows name the opponent and match date.
@@ -1201,7 +1201,12 @@ about three to one, and a split list breaks the running balance.
 **Admin table (`WalletTransactionsTable`)**
 - Separate Credit and Debit columns (a card list on phones), filtered by type,
   month, kind and player. Opens on the latest month that has any entry.
-- The three tiles cover month + player only. The "Total for this view" row
+- **Filtered to one player, the tiles become an equation:** brought forward (or
+  the balance at the start of the chosen month) + credits − debits = balance.
+  Without it the rows look wrong, because most players had a balance before
+  the ledger began in August 2026. `periodBalance()` works this back from the
+  live balance, so it ignores a manual Brought Forward override.
+- The tiles cover month + player only. The "Total for this view" row
   covers every filter and every matching row, not just the 50 loaded.
 - **Payments received is separate from other credits.** Match-fee refunds,
   sponsorship credits and adjustments are credits but not money received.

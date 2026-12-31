@@ -393,20 +393,32 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
         </div>
         {since && (
           <>
-            <div className="grid grid-cols-2 gap-2.5 mt-4">
+            {/* The pre-ledger balance, so the figures visibly add up. */}
+            {openingBalance && (
+              <p className="font-rajdhani text-sm text-[#57534E] dark:text-zinc-400 mt-4 flex justify-between gap-3">
+                <span>Brought forward from before {since}</span>
+                <span className="font-bold">{formatSigned(openingBalance.amount)}</span>
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2.5 mt-2">
               <div className="rounded px-3 py-2.5 bg-emerald-50 dark:bg-emerald-950/40">
-                <p className="font-rajdhani text-xs font-bold tracking-wide uppercase text-[#78716C] dark:text-zinc-400">Credits</p>
+                <p className="font-rajdhani text-xs font-bold tracking-wide uppercase text-[#78716C] dark:text-zinc-400">Credits since {since}</p>
                 <p className="font-rajdhani text-lg font-bold text-emerald-700 dark:text-emerald-400">{signedRupees(totals.credits)}</p>
                 {totals.payments !== totals.credits && (
                   <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-400">{rupees(totals.payments)} paid in, rest refunds or transfers</p>
                 )}
               </div>
               <div className="rounded px-3 py-2.5 bg-red-50 dark:bg-red-950/40">
-                <p className="font-rajdhani text-xs font-bold tracking-wide uppercase text-[#78716C] dark:text-zinc-400">Debits</p>
+                <p className="font-rajdhani text-xs font-bold tracking-wide uppercase text-[#78716C] dark:text-zinc-400">Debits since {since}</p>
                 <p className="font-rajdhani text-lg font-bold text-red-700 dark:text-red-400">{signedRupees(-totals.debits)}</p>
               </div>
             </div>
-            <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500 mt-2">Totals since {since}</p>
+            <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500 mt-2">Brought forward + credits − debits = current balance</p>
+            {admin && openingBalance?.is_override && openingBalance.amount !== openingBalance.computed_amount && (
+              <p className="font-rajdhani text-xs text-red-700 dark:text-red-400 mt-1">
+                The manual Brought Forward figure doesn’t match this ledger. {formatSigned(openingBalance.computed_amount)} would add up.
+              </p>
+            )}
           </>
         )}
       </div>

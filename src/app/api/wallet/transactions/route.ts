@@ -60,7 +60,7 @@ import { createServiceClient } from '@/lib/supabase'
 import { RATE_LIMITS, rateLimit } from '@/lib/rateLimit'
 import { walletTransactionSchema, walletTransactionEditSchema, walletTransactionDeleteSchema, walletLedgerQuerySchema } from '@/lib/schemas'
 import { sendPushToPlayer } from '@/lib/webpush'
-import { istMonth, istMonthRange, walletKind, walletTotals } from '@/lib/walletView'
+import { istMonth, istMonthRange, periodBalance, walletKind, walletTotals, type PeriodBalance } from '@/lib/walletView'
 
 const PAGE_SIZE = 50
 const LEDGER_COLUMNS =
@@ -221,8 +221,24 @@ export async function GET(req: NextRequest) {
     const month = parsed.data.month === 'latest' ? lastMonth : parsed.data.month ?? null
 
     let inPeriod: any[]
+    let balance: PeriodBalance | null = null
     try {
-      inPeriod = await fetchLedger(supabase, { playerId: player_id, ...(month ? istMonthRange(month) : {}) }, true)
+      const range = month ? istMonthRange(month) : undefined
+      if (player_id) {
+        // One player: read the whole ledger, so the period's opening and
+        // closing balances can be worked back from the live balance.
+        const [ledger, playerRes] = await Promise.all([
+          fetchLedger(supabase, { playerId: player_id }, true),
+          supabase.from('players').select('wallet_balance').eq('id', player_id).single(),
+        ])
+        if (playerRes.error) throw new Error(playerRes.error.message)
+        balance = periodBalance(ledger, Number(playerRes.data.wallet_balance ?? 0), range)
+        inPeriod = range
+          ? ledger.filter(t => new Date(t.created_at) >= new Date(range.from) && new Date(t.created_at) < new Date(range.to))
+          : ledger
+      } else {
+        inPeriod = await fetchLedger(supabase, range ?? {}, true)
+      }
     } catch (err: any) {
       return NextResponse.json({ error: err.message }, { status: 500 })
     }
@@ -234,6 +250,7 @@ export async function GET(req: NextRequest) {
       month,
       first_month: firstMonth,
       last_month: lastMonth,
+      balance, // only when filtered to one player
       period_totals: walletTotals(inPeriod), // month + player only
       view_totals: walletTotals(matching),   // every filter applied
     })
