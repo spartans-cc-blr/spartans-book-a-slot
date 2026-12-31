@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { buildFinanceCharts, SHEET_MONTHLY_FEES } from './financeCharts'
 
-const fee = (playerId: string, matchDate: string, amount: number) => ({ playerId, matchDate, amount })
 const base = { today: '2026-12-31', payments: [], otherFees: [], 
-  activePlayers: [-50, 0, 599, 600, 2000].map((balance, i) => ({ id: `p${i}`, balance })),
-  matchFeeDebits: [fee('p0', '2026-10-04', 500), fee('p1', '2026-10-04', 700), fee('p1', '2026-10-11', 0)],
+  activeBalances: [-50, 0, 623, 624, 2000], matchFeeDebits: [],
 }
 const pay = (date: string, amount: number, ground: string | null) => ({ date, amount, ground })
 
@@ -19,21 +17,17 @@ describe('buildFinanceCharts', () => {
 
   it('puts every active player in exactly one wallet group', () => {
     expect(buildFinanceCharts(base).wallets).toEqual({
-      owing: 1, belowOneMatch: 2, oneMatchOrMore: 2, atZero: 1, averageFee: 600, monthlySpend: 600, recommendedTopUp: 1000,
+      owing: 1, belowOneMatch: 2, oneMatchOrMore: 2, atZero: 1, averageFee: 624, feeYear: 2026,
     })
-    expect(buildFinanceCharts({ ...base, matchFeeDebits: [] }).wallets).toBeNull()
+    expect(buildFinanceCharts({ ...base, activeBalances: [] }).wallets).toBeNull()
   })
 
-  it('recommends a month of match fees, from finished months and active players only', () => {
-    const matchFeeDebits = [
-      fee('p1', '2026-10-04', 600), fee('p1', '2026-10-11', 600), fee('p1', '2026-10-18', 600),   // 1,800
-      fee('p2', '2026-11-01', 2400),
-      fee('p3', '2026-12-05', 100),        // unfinished month
-      fee('gone', '2026-10-04', 700),     // not an active player
-    ]
-    const w = buildFinanceCharts({ ...base, matchFeeDebits }).wallets!
-    expect(w.monthlySpend).toBe(2100)
-    expect(w.recommendedTopUp).toBe(2000)
+  it('uses this year\'s average fee once there are enough charges, and last year\'s until then', () => {
+    const debits = (n: number) => Array.from({ length: n }, (_, i) => ({ matchDate: '2027-02-06', amount: i % 2 ? 600 : 700 }))
+      .concat({ matchDate: '2026-12-06', amount: 5000 }, { matchDate: '2027-02-06', amount: 0 })
+    const at = (n: number) => buildFinanceCharts({ ...base, today: '2027-02-28', matchFeeDebits: debits(n) }).wallets!
+    expect(at(20)).toMatchObject({ averageFee: 624, feeYear: 2026 })
+    expect(at(50)).toMatchObject({ averageFee: 650, feeYear: 2027 })
   })
 
   it('compares the current year to date with the year before, from Hub payments', () => {

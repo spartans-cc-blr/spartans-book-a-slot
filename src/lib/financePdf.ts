@@ -212,7 +212,7 @@ export function drawFinancePdf(report: FinanceReport, charts: FinanceCharts | nu
       short === 0
         ? `All ${all} active players can cover their next match`
         : `${short} of ${all} active players need to top up before their next match`,
-      `Each figure is one player. A match costs a player about ${fee}.`)
+      `Each figure is one player. A match cost a player ${fee} on average in ${w.feeYear}.`)
 
     // One figure per player, grouped by what they should do. Rows are named
     // and counted, so nothing depends on the colour.
@@ -238,12 +238,12 @@ export function drawFinancePdf(report: FinanceReport, charts: FinanceCharts | nu
       y += 11
     }
 
-    const why = [`About a month of match fees: a typical active player spends around ${formatRupees(Math.round(w.monthlySpend / 100) * 100)} a month.`]
+    const why = [`This is the club's average match fee per player for ${w.feeYear}, so it covers about one match.`]
     if (w.owing > 0) why.push('Players with dues should add what they owe.')
     y += 1
     doc.setFillColor(...PANEL).setDrawColor(...GOLD).setLineWidth(0.4)
       .roundedRect(L, y, R - L, 10 + why.length * 4.5, 1.5, 1.5, 'FD')
-    text(`Recommended top-up: ${formatRupees(w.recommendedTopUp)}`, L + 4, 13, { bold: true, at: y + 6 })
+    text(`Minimum recommended top-up: ${fee}`, L + 4, 13, { bold: true, at: y + 6 })
     why.forEach((line, i) => text(line, L + 4, 9.5, { color: MUTED, at: y + 11.2 + i * 4.5 }))
   }
 

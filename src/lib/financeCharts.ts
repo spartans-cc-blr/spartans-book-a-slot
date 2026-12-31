@@ -10,6 +10,8 @@ import { FINANCE_CUTOVER_YEAR } from '@/lib/financeCore'
 // were charged, so they total ₹439 more than Match Fees Paid on the sheet.
 export const SHEET_YEAR = 2026
 export const SHEET_MONTHLY_FEES = [57389, 66812, 104334, 61805, 69430, 88255, 78842, 97146, 84659, 70397, 72051, 32404]
+// Average charged to a player per match: ₹8,83,524 over 1,415 charges.
+export const SHEET_AVERAGE_FEE = 624
 export const SHEET_TOP_GROUNDS: GroundSpend[] = [
   { name: 'Cricket Connections', amount: 95147, games: 15 },
   { name: 'Lake View Ground', amount: 80646, games: 11 },
@@ -21,6 +23,8 @@ export const SHEET_TOP_GROUNDS: GroundSpend[] = [
 const TOP_GROUNDS = 5
 // Early in a year a ranking of grounds says nothing, so last year's stays up.
 const MIN_GAMES_FOR_GROUNDS = 10
+// Likewise for the average fee: about five matches' worth of players.
+const MIN_CHARGES_FOR_AVERAGE = 50
 
 export interface GroundSpend { name: string; amount: number; games: number }
 
@@ -33,9 +37,8 @@ export interface FinanceCharts {
   wallets: {
     owing: number; belowOneMatch: number; oneMatchOrMore: number
     atZero: number            // how many of belowOneMatch have nothing left
-    averageFee: number
-    monthlySpend: number      // median a player who played spends in a month
-    recommendedTopUp: number  // monthlySpend to the nearest 500, at least one match fee
+    averageFee: number        // club average per player per match; also the minimum recommended top-up
+    feeYear: number           // the year that average is for
   } | null
 }
 
@@ -43,15 +46,8 @@ export interface FinanceChartsInput {
   today: string                                                            // YYYY-MM-DD, IST
   payments: { date: string; amount: number; ground: string | null }[]      // paid to organisers, from the cut-over
   otherFees: { date: string; amount: number }[]                            // manual Match Fees Paid entries
-  activePlayers: { id: string; balance: number }[]
-  matchFeeDebits: { playerId: string; matchDate: string; amount: number }[]  // last 12 months
-}
-
-function median(xs: number[]): number {
-  if (xs.length === 0) return 0
-  const s = [...xs].sort((a, b) => a - b)
-  const mid = Math.floor(s.length / 2)
-  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
+  activeBalances: number[]
+  matchFeeDebits: { matchDate: string; amount: number }[]                  // per player per match, from last year on
 }
 
 export function buildFinanceCharts(input: FinanceChartsInput): FinanceCharts {
@@ -87,26 +83,16 @@ export function buildFinanceCharts(input: FinanceChartsInput): FinanceCharts {
   const enough = year === SHEET_YEAR || thisYear.reduce((n, g) => n + g.games, 0) >= MIN_GAMES_FOR_GROUNDS
   const groundYear = enough ? year : year - 1
 
-  const fees = input.matchFeeDebits.filter(d => d.amount > 0)
-  // To the nearest 50: it is a rule of thumb, and ₹601 reads like a real price.
-  const averageFee = fees.length ? Math.round(fees.reduce((a, d) => a + d.amount, 0) / fees.length / 50) * 50 : 0
-
-  // What a typical active player spends in a month they play. The current
-  // month is unfinished, so it only counts when there is nothing else.
-  const active = new Set(input.activePlayers.map(p => p.id))
-  const spendBy = (keep: (month: string) => boolean): number[] => {
-    const by = new Map<string, number>()
-    for (const d of fees) {
-      const m = d.matchDate.slice(0, 7)
-      if (!active.has(d.playerId) || !keep(m)) continue
-      by.set(`${d.playerId}|${m}`, (by.get(`${d.playerId}|${m}`) ?? 0) + d.amount)
-    }
-    return Array.from(by.values())
+  const feesIn = (y: number) =>
+    input.matchFeeDebits.filter(d => d.amount > 0 && Number(d.matchDate.slice(0, 4)) === y).map(d => d.amount)
+  const averageOf = (y: number): number => {
+    if (y === SHEET_YEAR) return SHEET_AVERAGE_FEE
+    const fees = feesIn(y)
+    return fees.length ? Math.round(fees.reduce((a, b) => a + b, 0) / fees.length) : 0
   }
-  const thisMonth = input.today.slice(0, 7)
-  const finished = spendBy(m => m < thisMonth)
-  const monthlySpend = median(finished.length ? finished : spendBy(() => true)) || averageFee
-  const balances = input.activePlayers.map(p => p.balance)
+  const feeYear = year === SHEET_YEAR || feesIn(year).length >= MIN_CHARGES_FOR_AVERAGE ? year : year - 1
+  const averageFee = averageOf(feeYear)
+  const balances = input.activeBalances
 
   return {
     monthlyFees: [year - 1, year].flatMap(y => {
@@ -120,8 +106,7 @@ export function buildFinanceCharts(input: FinanceChartsInput): FinanceCharts {
       oneMatchOrMore: balances.filter(b => b >= averageFee).length,
       atZero: balances.filter(b => b === 0).length,
       averageFee,
-      monthlySpend,
-      recommendedTopUp: Math.max(Math.round(monthlySpend / 500) * 500, Math.ceil(averageFee / 500) * 500),
+      feeYear,
     } : null,
   }
 }
