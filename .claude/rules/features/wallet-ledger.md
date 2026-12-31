@@ -282,6 +282,10 @@ adjustment alongside it.
 
 ## 6. Player statement — `/wallet`, `WalletStatementClient`
 
+> **Changed (December 2026):** the statement is no longer paginated and has
+> All / Credits / Debits tabs. §17 is current; the pagination and
+> `has_more` notes in §5 and below are history.
+
 Server component `src/app/wallet/page.tsx` (auth-gated: redirect to
 `/login` with no session, redirect to `/` with no `playerId` — same shape
 as every other player-only page in this app) renders
@@ -329,6 +333,9 @@ API, never replaces it" posture as `wrangler-grounds-menu.md` §4.
 > **Pending fees card (November 2026):** `/wallet` also shows an estimated "Pending match fees" card above the statement for matches from 1 Nov 2026 whose fee isn't applied yet — see `fee-reminders.md` §9. It is display-only and never part of the ledger.
 
 ## 7. Admin hub — `/admin/wallet`
+
+> **Changed (December 2026):** "Recent Transactions" is now a filterable
+> Credit/Debit table, see §17.
 
 `src/app/admin/wallet/page.tsx`, reached via a new "💰 Wallet" entry in
 `AdminSidebar.tsx`. Three sections, most-actionable first:
@@ -475,7 +482,7 @@ one (contrast with the `055_wallet_transactions.sql` reconstruction note).
 
 | Route | Method | Auth | Purpose |
 |---|---|---|---|
-| `/api/wallet/transactions` | GET | Own (any signed-in player with a `playerId`), or admin via `?player_id=`, or admin-only `?scope=all` | Cursor-paginated statement — own by default, matching the `/api/player/future-availability` convention; `scope=all` is the club-wide ledger feed for the admin hub |
+| `/api/wallet/transactions` | GET | Own (any signed-in player with a `playerId`), or admin via `?player_id=`, or admin-only `?scope=all` | Whole statement, own by default, matching the `/api/player/future-availability` convention; `scope=all` is the filtered club-wide ledger for the admin hub (`month`, `type`, `kind`, `player_id`, `offset`), see §17 |
 | `/api/wallet/transactions` | POST | Admin | Unchanged S-1 behaviour + optional `created_at` for backdating a historic entry |
 | `/api/wallet/transactions` | PATCH | Admin | New — corrects an existing row; writes to `wallet_transaction_edits` first, adjusts `players.wallet_balance` by the delta the correction introduces if `amount`/`type` changed. Refuses a genuine `amount`/`type` change on any row carrying `booking_id` — that's a match-fee split share, correctable only via `PATCH /api/fees/apply` (§3) |
 | `/api/wallet/transactions` | DELETE | Admin | New (§3.1) — soft-deletes a row (`deleted_at`/`deleted_by`/`delete_reason`, never a real `DELETE`), reverses its balance effect. Requires `delete_reason`; refuses any row carrying `booking_id`, same as PATCH's amount/type block |
@@ -514,6 +521,9 @@ none of them trust a client-supplied role or player scope.
 | `src/lib/schemas.ts` | `walletTransactionSchema` (now with optional `created_at`), `walletTransactionEditSchema` (amount now `.min(0)`, §3.2), `walletTransactionDeleteSchema` (§3.1), `walletOpeningBalanceSchema` |
 | `src/app/api/wallet/transactions/route.ts` | GET (self/admin/`scope=all`, paginated, Brought Forward calc, all filtered `deleted_at IS NULL`), POST (unchanged S-1 + backdating), PATCH (corrections), DELETE (new — soft delete, §3.1) |
 | `src/app/api/wallet/opening-balance/route.ts` | PATCH — admin override of the Brought Forward line |
+| `src/lib/walletView.ts` | Pure helpers for §17: kind, detail text, IST months, totals (tests: `walletView.test.ts`) |
+| `src/components/wallet/WalletTypeTabs.tsx` | All / Credits / Debits control, shared by both views |
+| `src/components/admin/WalletTransactionsTable.tsx` | Admin club-wide Credit/Debit table |
 | `src/app/wallet/page.tsx` | Player's own statement page |
 | `src/components/wallet/WalletStatementClient.tsx` | Shared bank-statement component — self view and admin drill-down |
 | `src/app/admin/wallet/page.tsx` | Admin hub — pending fees, player search + drill-down, club-wide feed |
@@ -1165,3 +1175,46 @@ using the existing same-origin session cookie).
 ---
 
 *Maintained by: Spartans CC BLR*
+
+---
+
+## 17. Credit / Debit views (added December 2026)
+
+Both wallet surfaces stay newest-first but separate credits from debits.
+Side-by-side credit and debit lists were rejected: debits outnumber credits
+about three to one, and a split list breaks the running balance.
+
+**Statement (`/wallet` and the admin drill-down)**
+- Credits and Debits totals under the balance, covering the whole statement
+  ("Totals since August 2026"). With Brought Forward (when not overridden)
+  they add up to the current balance.
+- All / Credits / Debits tabs with counts. Rows are grouped by IST month with
+  subtotals; three months show first, then "Show Older Months".
+- Each row leads with its kind; match rows name the opponent and match date.
+- `GET` returns the **whole** statement. The running balance is computed over
+  every row before the tab filter, so a filtered row still shows the true
+  balance after it. Brought Forward shows only on All, after the oldest month.
+- Every admin change re-reads the statement instead of patching rows locally.
+- Debits are red. Amber is also the heading and link colour, so amber debits
+  did not stand out.
+
+**Admin table (`WalletTransactionsTable`)**
+- Separate Credit and Debit columns (a card list on phones), filtered by type,
+  month, kind and player. Opens on the latest month that has any entry.
+- The three tiles cover month + player only. The "Total for this view" row
+  covers every filter and every matching row, not just the 50 loaded.
+- **Payments received is separate from other credits.** Match-fee refunds,
+  sponsorship credits and adjustments are credits but not money received.
+- Tapping a player's name opens their statement above and scrolls to it.
+
+**Kinds are derived, not stored** (`walletKind()`): `booking_id` marks a
+match-fee row (a credit is a refund; a debit is the fee or a correction), and
+membership and sponsorship rows are recognised by the reason prefix their
+writers use (`membershipFee.ts`, `wallet/transfers`). A reason mentioning
+"reconcil…", "adjust…" or "brought forward" is an adjustment. Any other
+credit is a payment. So **changing those generated reason prefixes, in code
+or by editing a row's reason, changes its kind**; update `walletKind()` with
+any wording change.
+
+Ledger reads go through `fetchLedger()`, which pages past PostgREST's
+1000-row cap. `/admin/players`' inline history shows the latest 20 rows.

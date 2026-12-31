@@ -19,14 +19,15 @@
 //      statement, or record a quick top-up/debit — all via the same
 //      WalletStatementClient the player-facing /wallet page uses, just
 //      with `admin` turned on.
-//   4. Recent Transactions (club-wide) — a live feed across every player.
-//      Clicking a row selects that player into section 3 rather than
+//   4. Transactions (club-wide) — filterable Credit/Debit table across every
+//      player (WalletTransactionsTable). Clicking a name selects that player into section 3 rather than
 //      duplicating the edit UI a second time here.
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { WalletStatementClient } from '@/components/wallet/WalletStatementClient'
 import { DuesList } from '@/components/admin/DuesList'
+import { WalletTransactionsTable } from '@/components/admin/WalletTransactionsTable'
 import { WalletExportMenu } from '@/components/admin/WalletExportMenu'
 
 type PlayerOption = { id: string; name: string; wallet_balance: number }
@@ -41,19 +42,6 @@ type PendingFeeBooking = {
   squad_count: number
 }
 
-type LedgerRow = {
-  id: string
-  player_id: string
-  player_name: string | null
-  type: 'credit' | 'debit'
-  amount: number
-  reason: string
-  notes: string | null
-  created_at: string
-  booking_id: string | null
-  edited_at: string | null
-}
-
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 }
@@ -63,44 +51,27 @@ export default function AdminWalletPage() {
   const [search, setSearch] = useState('')
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerOption | null>(null)
 
-  // Bumped when a statement is closed, so a top-up made there updates the dues list.
+  // Bumped when a statement is closed, so a change made there updates the dues list and transactions.
   const [duesRefresh, setDuesRefresh] = useState(0)
   const playerWalletRef = useRef<HTMLElement>(null)
 
   const [pending, setPending] = useState<PendingFeeBooking[] | null>(null)
-
-  const [ledger, setLedger] = useState<LedgerRow[]>([])
-  const [ledgerCursor, setLedgerCursor] = useState<{ created_at: string; id: string } | null>(null)
-  const [ledgerHasMore, setLedgerHasMore] = useState(true)
-  const [ledgerLoading, setLedgerLoading] = useState(true)
-  const [ledgerLoadingMore, setLedgerLoadingMore] = useState(false)
 
   useEffect(() => {
     fetch('/api/players').then(r => r.json()).then(d => setPlayers(
       (d.players ?? []).map((p: any) => ({ id: p.id, name: p.name, wallet_balance: p.wallet_balance }))
     ))
     fetch('/api/admin/fee-reminders').then(r => r.json()).then(d => setPending(d.bookings ?? []))
-    loadLedger(null)
   }, [])
-
-  async function loadLedger(cursor: { created_at: string; id: string } | null) {
-    if (cursor) setLedgerLoadingMore(true); else setLedgerLoading(true)
-    const params = new URLSearchParams({ scope: 'all' })
-    if (cursor) { params.set('cursor_created_at', cursor.created_at); params.set('cursor_id', cursor.id) }
-    const res = await fetch(`/api/wallet/transactions?${params.toString()}`)
-    if (res.ok) {
-      const d = await res.json()
-      setLedger(prev => cursor ? [...prev, ...(d.transactions ?? [])] : (d.transactions ?? []))
-      setLedgerHasMore(!!d.has_more)
-      setLedgerCursor(d.next_cursor ?? null)
-    }
-    setLedgerLoading(false)
-    setLedgerLoadingMore(false)
-  }
 
   function selectPlayer(p: PlayerOption) {
     setSelectedPlayer(p)
     setSearch('')
+  }
+
+  function openPlayer(p: PlayerOption) {
+    selectPlayer(p)
+    playerWalletRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const filtered = search.trim()
@@ -148,10 +119,7 @@ export default function AdminWalletPage() {
         )}
       </section>
 
-      <DuesList refreshKey={duesRefresh} onSelect={p => {
-        selectPlayer(p)
-        playerWalletRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }} />
+      <DuesList refreshKey={duesRefresh} onSelect={openPlayer} />
 
       {/* ── Player Wallet — search, view/correct statement, quick top-up ── */}
       <section ref={playerWalletRef} className="mb-8">
@@ -185,67 +153,9 @@ export default function AdminWalletPage() {
         )}
       </section>
 
-      {/* ── Club-wide Recent Transactions ── */}
-      <section>
-        <h2 className="font-cinzel text-sm text-amber-700 dark:text-gold font-semibold mb-3">Recent Transactions</h2>
-        {ledgerLoading && <p className="font-rajdhani text-sm text-[#78716C] dark:text-zinc-600">Loading...</p>}
-        {!ledgerLoading && ledger.length === 0 && (
-          <p className="font-rajdhani text-sm text-[#78716C] dark:text-zinc-600">No transactions recorded yet.</p>
-        )}
-        {ledger.length > 0 && (
-          <div className="bg-white dark:bg-ink-3 border border-[#D4C9B0] dark:border-ink-5 rounded overflow-hidden divide-y divide-[#E2DACE] dark:divide-ink-4">
-            {ledger.map(t => {
-              const player = players.find(p => p.id === t.player_id)
-              return (
-                <div key={t.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => player ? selectPlayer(player) : setSelectedPlayer({ id: t.player_id, name: t.player_name ?? 'Unknown', wallet_balance: 0 })}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      player ? selectPlayer(player) : setSelectedPlayer({ id: t.player_id, name: t.player_name ?? 'Unknown', wallet_balance: 0 })
-                    }
-                  }}
-                  className="w-full text-left flex items-center justify-between gap-3 px-4 py-3 hover:bg-parchment-2 dark:hover:bg-ink-4 transition-colors cursor-pointer">
-                  <div className="min-w-0">
-                    <p className="font-rajdhani text-sm text-[#1C1917] dark:text-parchment truncate">
-                      {t.player_name ?? 'Unknown'} <span className="text-[#78716C] dark:text-zinc-500">· {t.reason}</span>
-                      {t.edited_at && (
-                        <span className="ml-2 font-rajdhani text-[10px] font-bold uppercase tracking-wide text-sky-500 border border-sky-300 dark:border-sky-800 rounded px-1.5 py-0.5">
-                          edited
-                        </span>
-                      )}
-                    </p>
-                    <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-600">
-                      {formatDate(t.created_at)}
-                      {t.booking_id && (
-                        <>
-                          {' · '}
-                          <Link href={`/matches/history/${t.booking_id}`}
-                            onClick={e => e.stopPropagation()}
-                            className="text-gold-dim hover:text-amber-700 dark:hover:text-gold transition-colors">
-                            📊 View Scorecard
-                          </Link>
-                        </>
-                      )}
-                    </p>
-                  </div>
-                  <span className={`font-rajdhani text-sm font-bold flex-shrink-0 ${t.type === 'credit' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
-                    {t.type === 'credit' ? '+' : '-'}₹{Number(t.amount).toLocaleString('en-IN')}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        )}
-        {ledgerHasMore && (
-          <button onClick={() => loadLedger(ledgerCursor)} disabled={ledgerLoadingMore}
-            className="mt-3 w-full font-rajdhani text-xs font-bold tracking-wide border border-[#D4C9B0] dark:border-ink-5 hover:border-gold-dim text-[#57534E] dark:text-zinc-400 hover:text-amber-700 dark:hover:text-gold disabled:opacity-40 px-4 py-2.5 rounded transition-colors">
-            {ledgerLoadingMore ? 'Loading...' : 'Load Older Transactions'}
-          </button>
-        )}
-      </section>
+      {/* ── Club-wide transactions ── */}
+      <WalletTransactionsTable players={players} refreshKey={duesRefresh}
+        onSelectPlayer={(id, name) => openPlayer(players.find(p => p.id === id) ?? { id, name, wallet_balance: 0 })} />
     </div>
   )
 }
