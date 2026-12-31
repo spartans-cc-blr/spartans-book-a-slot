@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { buildFinanceCharts, SHEET_MONTHLY_FEES } from './financeCharts'
 
-const base = { today: '2026-12-31', payments: [], otherFees: [], activeBalances: [-50, 0, 599, 600, 2000], matchFeeDebits: [500, 700, 0] }
+const fee = (playerId: string, matchDate: string, amount: number) => ({ playerId, matchDate, amount })
+const base = { today: '2026-12-31', payments: [], otherFees: [], 
+  activePlayers: [-50, 0, 599, 600, 2000].map((balance, i) => ({ id: `p${i}`, balance })),
+  matchFeeDebits: [fee('p0', '2026-10-04', 500), fee('p1', '2026-10-04', 700), fee('p1', '2026-10-11', 0)],
+}
 const pay = (date: string, amount: number, ground: string | null) => ({ date, amount, ground })
 
 describe('buildFinanceCharts', () => {
@@ -14,8 +18,22 @@ describe('buildFinanceCharts', () => {
   })
 
   it('puts every active player in exactly one wallet group', () => {
-    expect(buildFinanceCharts(base).wallets).toEqual({ owing: 1, belowOneMatch: 2, oneMatchOrMore: 2, averageFee: 600 })
+    expect(buildFinanceCharts(base).wallets).toEqual({
+      owing: 1, belowOneMatch: 2, oneMatchOrMore: 2, atZero: 1, averageFee: 600, monthlySpend: 600, recommendedTopUp: 1000,
+    })
     expect(buildFinanceCharts({ ...base, matchFeeDebits: [] }).wallets).toBeNull()
+  })
+
+  it('recommends a month of match fees, from finished months and active players only', () => {
+    const matchFeeDebits = [
+      fee('p1', '2026-10-04', 600), fee('p1', '2026-10-11', 600), fee('p1', '2026-10-18', 600),   // 1,800
+      fee('p2', '2026-11-01', 2400),
+      fee('p3', '2026-12-05', 100),        // unfinished month
+      fee('gone', '2026-10-04', 700),     // not an active player
+    ]
+    const w = buildFinanceCharts({ ...base, matchFeeDebits }).wallets!
+    expect(w.monthlySpend).toBe(2100)
+    expect(w.recommendedTopUp).toBe(2000)
   })
 
   it('compares the current year to date with the year before, from Hub payments', () => {

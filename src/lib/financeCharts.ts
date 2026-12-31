@@ -28,16 +28,30 @@ export interface FinanceCharts {
   // Newest year last. A current year stops at the current month.
   monthlyFees: { year: number; values: number[] }[]
   grounds: { year: number; rows: GroundSpend[] }
-  // Active players by wallet balance, against one average match fee.
-  wallets: { owing: number; belowOneMatch: number; oneMatchOrMore: number; averageFee: number } | null
+  // Active players by wallet balance, against one average match fee. A balance
+  // of exactly 0 is in belowOneMatch.
+  wallets: {
+    owing: number; belowOneMatch: number; oneMatchOrMore: number
+    atZero: number            // how many of belowOneMatch have nothing left
+    averageFee: number
+    monthlySpend: number      // median a player who played spends in a month
+    recommendedTopUp: number  // monthlySpend to the nearest 500, at least one match fee
+  } | null
 }
 
 export interface FinanceChartsInput {
   today: string                                                            // YYYY-MM-DD, IST
   payments: { date: string; amount: number; ground: string | null }[]      // paid to organisers, from the cut-over
   otherFees: { date: string; amount: number }[]                            // manual Match Fees Paid entries
-  activeBalances: number[]
-  matchFeeDebits: number[]                                                 // recent per-player match fees
+  activePlayers: { id: string; balance: number }[]
+  matchFeeDebits: { playerId: string; matchDate: string; amount: number }[]  // last 12 months
+}
+
+function median(xs: number[]): number {
+  if (xs.length === 0) return 0
+  const s = [...xs].sort((a, b) => a - b)
+  const mid = Math.floor(s.length / 2)
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
 }
 
 export function buildFinanceCharts(input: FinanceChartsInput): FinanceCharts {
@@ -73,8 +87,26 @@ export function buildFinanceCharts(input: FinanceChartsInput): FinanceCharts {
   const enough = year === SHEET_YEAR || thisYear.reduce((n, g) => n + g.games, 0) >= MIN_GAMES_FOR_GROUNDS
   const groundYear = enough ? year : year - 1
 
-  const fees = input.matchFeeDebits.filter(a => a > 0)
-  const averageFee = fees.length ? Math.round(fees.reduce((a, b) => a + b, 0) / fees.length) : 0
+  const fees = input.matchFeeDebits.filter(d => d.amount > 0)
+  // To the nearest 50: it is a rule of thumb, and ₹601 reads like a real price.
+  const averageFee = fees.length ? Math.round(fees.reduce((a, d) => a + d.amount, 0) / fees.length / 50) * 50 : 0
+
+  // What a typical active player spends in a month they play. The current
+  // month is unfinished, so it only counts when there is nothing else.
+  const active = new Set(input.activePlayers.map(p => p.id))
+  const spendBy = (keep: (month: string) => boolean): number[] => {
+    const by = new Map<string, number>()
+    for (const d of fees) {
+      const m = d.matchDate.slice(0, 7)
+      if (!active.has(d.playerId) || !keep(m)) continue
+      by.set(`${d.playerId}|${m}`, (by.get(`${d.playerId}|${m}`) ?? 0) + d.amount)
+    }
+    return Array.from(by.values())
+  }
+  const thisMonth = input.today.slice(0, 7)
+  const finished = spendBy(m => m < thisMonth)
+  const monthlySpend = median(finished.length ? finished : spendBy(() => true)) || averageFee
+  const balances = input.activePlayers.map(p => p.balance)
 
   return {
     monthlyFees: [year - 1, year].flatMap(y => {
@@ -82,11 +114,14 @@ export function buildFinanceCharts(input: FinanceChartsInput): FinanceCharts {
       return values ? [{ year: y, values }] : []
     }),
     grounds: { year: groundYear, rows: (enough ? thisYear : groundsOf(groundYear)).slice(0, TOP_GROUNDS) },
-    wallets: averageFee > 0 && input.activeBalances.length > 0 ? {
-      owing: input.activeBalances.filter(b => b < 0).length,
-      belowOneMatch: input.activeBalances.filter(b => b >= 0 && b < averageFee).length,
-      oneMatchOrMore: input.activeBalances.filter(b => b >= averageFee).length,
+    wallets: averageFee > 0 && balances.length > 0 ? {
+      owing: balances.filter(b => b < 0).length,
+      belowOneMatch: balances.filter(b => b >= 0 && b < averageFee).length,
+      oneMatchOrMore: balances.filter(b => b >= averageFee).length,
+      atZero: balances.filter(b => b === 0).length,
       averageFee,
+      monthlySpend,
+      recommendedTopUp: Math.max(Math.round(monthlySpend / 500) * 500, Math.ceil(averageFee / 500) * 500),
     } : null,
   }
 }

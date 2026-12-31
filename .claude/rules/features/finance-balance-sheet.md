@@ -179,11 +179,15 @@ fails, the page still loads and the PDF has the summary page only.
 |---|---|
 | Match fees by month (this year against last) | `organiser_payments` by match date plus manual Match Fees Paid entries, from 2027 |
 | Top 5 grounds by match fees | `organiser_payments` → booking's ground, else its tournament's. Shows last year until 10 games are paid |
-| Active players' wallets | Counts of active players owing, below, or above one average match fee (last 12 months of match-fee debits) |
+| Who should top up | Active players, one figure each: below ₹0, ₹0 to under one average match fee, and above. Average fee is the last 12 months of match-fee debits, to the nearest ₹50 |
 
 - **2026 is a fixed copy from the sheet** (`SHEET_MONTHLY_FEES`,
   `SHEET_TOP_GROUNDS`), because the Hub only holds organiser payments from
   November 2026. It is what players were charged, ₹439 above Match Fees Paid.
+- **Recommended top-up** is worked out, not typed in: the median an active
+  player spends on match fees in a month they play (finished months only), to
+  the nearest ₹500. A balance of exactly ₹0 counts as "top up before the next
+  match", not as owing.
 - The sheet's wallet pie reads zero: it still looks for "Y" in the Active
   column, which now holds Active / Inactive / Passive.
 - The tab's "top 5 players by match fees" table is left out on purpose, since

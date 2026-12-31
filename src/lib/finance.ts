@@ -159,12 +159,12 @@ export async function getFinanceCharts(entries: FinanceEntryRow[]): Promise<Fina
         .select('amount, match_date, booking:bookings(ground:grounds!bookings_ground_id_fkey(name), tournament:tournaments!bookings_tournament_id_fkey(ground:grounds(name)))')
         .gte('match_date', FINANCE_CUTOVER_DATE)
         .order('match_date').order('booking_id').range(f, t)),
-    fetchAll<{ wallet_balance: number | null }>((f, t) =>
-      db.from('players').select('wallet_balance').eq('status', 'active').order('id').range(f, t)),
+    fetchAll<{ id: string; wallet_balance: number | null }>((f, t) =>
+      db.from('players').select('id, wallet_balance').eq('status', 'active').order('id').range(f, t)),
     // booking_id is only ever set on match-fee rows.
-    fetchAll<{ amount: number }>((f, t) =>
+    fetchAll<any>((f, t) =>
       db.from('wallet_transactions')
-        .select('amount')
+        .select('player_id, amount, created_at, booking:bookings(game_date)')
         .eq('type', 'debit').is('deleted_at', null).not('booking_id', 'is', null)
         .gte('created_at', `${yearAgo}T00:00:00+05:30`)
         .order('created_at').order('id').range(f, t)),
@@ -177,8 +177,12 @@ export async function getFinanceCharts(entries: FinanceEntryRow[]): Promise<Fina
       ground: p.booking?.ground?.name ?? p.booking?.tournament?.ground?.name ?? null,
     })),
     otherFees: entries.filter(e => e.line_key === 'match_fees_paid').map(e => ({ date: e.entry_date, amount: Number(e.amount) })),
-    activeBalances: players.map(p => Number(p.wallet_balance ?? 0)),
-    matchFeeDebits: debits.map(d => Number(d.amount)),
+    activePlayers: players.map(p => ({ id: p.id, balance: Number(p.wallet_balance ?? 0) })),
+    matchFeeDebits: debits.map(d => ({
+      playerId: d.player_id,
+      matchDate: d.booking?.game_date ?? d.created_at,
+      amount: Number(d.amount),
+    })),
   })
 }
 

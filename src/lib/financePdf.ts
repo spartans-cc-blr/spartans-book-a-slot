@@ -16,6 +16,7 @@ const MUTED: Rgb = [100, 92, 86]
 const GOLD: Rgb = [161, 98, 7]
 const GREEN: Rgb = [4, 120, 87]
 const RED: Rgb = [185, 28, 28]
+const AMBER: Rgb = [210, 142, 5]
 const RULE: Rgb = [226, 218, 206]
 const GREY: Rgb = [150, 143, 136]
 const PANEL: Rgb = [250, 246, 238]
@@ -203,14 +204,47 @@ export function drawFinancePdf(report: FinanceReport, charts: FinanceCharts | nu
   }
 
   if (charts.wallets) {
-    const { owing, belowOneMatch, oneMatchOrMore, averageFee } = charts.wallets
-    heading("Active players' wallets today",
-      `Number of players, out of ${owing + belowOneMatch + oneMatchOrMore}. One match costs a player ${formatRupees(averageFee)} on average.`)
-    bars([
-      { label: 'Owes the club', value: owing },
-      { label: 'Less than one match fee', value: belowOneMatch },
-      { label: 'Enough for a match or more', value: oneMatchOrMore },
-    ].map(r => ({ ...r, shown: String(r.value) })))
+    const w = charts.wallets
+    const all = w.owing + w.belowOneMatch + w.oneMatchOrMore
+    const short = w.owing + w.belowOneMatch
+    const fee = formatRupees(w.averageFee)
+    heading(
+      short === 0
+        ? `All ${all} active players can cover their next match`
+        : `${short} of ${all} active players need to top up before their next match`,
+      `Each figure is one player. A match costs a player about ${fee}.`)
+
+    // One figure per player, grouped by what they should do. Rows are named
+    // and counted, so nothing depends on the colour.
+    const groups: { count: number; action: string; range: string; color: Rgb }[] = [
+      { count: w.owing, action: 'Clear dues and top up now', range: 'Balance below ₹0', color: RED },
+      { count: w.belowOneMatch, action: 'Top up before the next match', color: AMBER,
+        range: `₹0 to under ${fee}${w.atZero > 0 ? ` (${w.atZero} at ₹0)` : ''}` },
+      { count: w.oneMatchOrMore, action: 'Ready to play', range: `${fee} or more`, color: GREEN },
+    ]
+    const x0 = L + 68
+    const pitch = Math.min(4.6, (R - x0) / Math.max(...groups.map(g => g.count), 1))
+    for (const g of groups) {
+      text(String(g.count), L + 9, 18, { bold: true, right: true, at: y + 5.4 })
+      text(g.action, L + 13, 11, { bold: true, at: y + 2.6 })
+      text(g.range, L + 13, 9, { color: MUTED, at: y + 6.6 })
+      doc.setFillColor(...g.color)
+      const r = pitch * 0.21
+      for (let i = 0; i < g.count; i++) {
+        const cx = x0 + pitch * (i + 0.5)
+        doc.circle(cx, y + r, r, 'F')
+        doc.roundedRect(cx - pitch * 0.36, y + r * 2 + 0.4, pitch * 0.72, 4, pitch * 0.3, pitch * 0.3, 'F')
+      }
+      y += 11
+    }
+
+    const why = [`About a month of match fees: a typical active player spends around ${formatRupees(Math.round(w.monthlySpend / 100) * 100)} a month.`]
+    if (w.owing > 0) why.push('Players with dues should add what they owe.')
+    y += 1
+    doc.setFillColor(...PANEL).setDrawColor(...GOLD).setLineWidth(0.4)
+      .roundedRect(L, y, R - L, 10 + why.length * 4.5, 1.5, 1.5, 'FD')
+    text(`Recommended top-up: ${formatRupees(w.recommendedTopUp)}`, L + 4, 13, { bold: true, at: y + 6 })
+    why.forEach((line, i) => text(line, L + 4, 9.5, { color: MUTED, at: y + 11.2 + i * 4.5 }))
   }
 
   if (series.some(s => s.year === 2026) || charts.grounds.year === 2026) {
