@@ -152,7 +152,7 @@ export async function getFinanceAdminData() {
 export async function getFinanceCharts(entries: FinanceEntryRow[]): Promise<FinanceCharts> {
   const db = createServiceClient()
   const today = istToday()
-  const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`
+  const lastYear = Number(today.slice(0, 4)) - 1
   const [payments, players, debits] = await Promise.all([
     fetchAll<any>((f, t) =>
       db.from('organiser_payments')
@@ -162,11 +162,11 @@ export async function getFinanceCharts(entries: FinanceEntryRow[]): Promise<Fina
     fetchAll<{ wallet_balance: number | null }>((f, t) =>
       db.from('players').select('wallet_balance').eq('status', 'active').order('id').range(f, t)),
     // booking_id is only ever set on match-fee rows.
-    fetchAll<{ amount: number }>((f, t) =>
+    fetchAll<any>((f, t) =>
       db.from('wallet_transactions')
-        .select('amount')
+        .select('amount, created_at, booking:bookings(game_date)')
         .eq('type', 'debit').is('deleted_at', null).not('booking_id', 'is', null)
-        .gte('created_at', `${yearAgo}T00:00:00+05:30`)
+        .gte('created_at', `${lastYear}-01-01T00:00:00+05:30`)
         .order('created_at').order('id').range(f, t)),
   ])
   return buildFinanceCharts({
@@ -178,7 +178,10 @@ export async function getFinanceCharts(entries: FinanceEntryRow[]): Promise<Fina
     })),
     otherFees: entries.filter(e => e.line_key === 'match_fees_paid').map(e => ({ date: e.entry_date, amount: Number(e.amount) })),
     activeBalances: players.map(p => Number(p.wallet_balance ?? 0)),
-    matchFeeDebits: debits.map(d => Number(d.amount)),
+    matchFeeDebits: debits.map(d => ({
+      matchDate: d.booking?.game_date ?? d.created_at,
+      amount: Number(d.amount),
+    })),
   })
 }
 

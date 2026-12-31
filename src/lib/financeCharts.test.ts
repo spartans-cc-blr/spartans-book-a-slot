@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { buildFinanceCharts, SHEET_MONTHLY_FEES } from './financeCharts'
 
-const base = { today: '2026-12-31', payments: [], otherFees: [], activeBalances: [-50, 0, 599, 600, 2000], matchFeeDebits: [500, 700, 0] }
+const base = { today: '2026-12-31', payments: [], otherFees: [], 
+  activeBalances: [-50, 0, 623, 624, 2000], matchFeeDebits: [],
+}
 const pay = (date: string, amount: number, ground: string | null) => ({ date, amount, ground })
 
 describe('buildFinanceCharts', () => {
@@ -14,8 +16,18 @@ describe('buildFinanceCharts', () => {
   })
 
   it('puts every active player in exactly one wallet group', () => {
-    expect(buildFinanceCharts(base).wallets).toEqual({ owing: 1, belowOneMatch: 2, oneMatchOrMore: 2, averageFee: 600 })
-    expect(buildFinanceCharts({ ...base, matchFeeDebits: [] }).wallets).toBeNull()
+    expect(buildFinanceCharts(base).wallets).toEqual({
+      owing: 1, belowOneMatch: 2, oneMatchOrMore: 2, atZero: 1, averageFee: 624, feeYear: 2026,
+    })
+    expect(buildFinanceCharts({ ...base, activeBalances: [] }).wallets).toBeNull()
+  })
+
+  it('uses this year\'s average fee once there are enough charges, and last year\'s until then', () => {
+    const debits = (n: number) => Array.from({ length: n }, (_, i) => ({ matchDate: '2027-02-06', amount: i % 2 ? 600 : 700 }))
+      .concat({ matchDate: '2026-12-06', amount: 5000 }, { matchDate: '2027-02-06', amount: 0 })
+    const at = (n: number) => buildFinanceCharts({ ...base, today: '2027-02-28', matchFeeDebits: debits(n) }).wallets!
+    expect(at(20)).toMatchObject({ averageFee: 624, feeYear: 2026 })
+    expect(at(50)).toMatchObject({ averageFee: 650, feeYear: 2027 })
   })
 
   it('compares the current year to date with the year before, from Hub payments', () => {
