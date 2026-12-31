@@ -36,6 +36,7 @@
 import { createServiceClient } from '@/lib/supabase'
 import type { NudgeBooking } from '@/lib/availabilityNudge'
 import { computeTopPerformers, type SquadRef } from '@/lib/matchTopPerformers'
+import { fetchAllPages } from '@/lib/fetchAllPages'
 
 type ServiceClient = ReturnType<typeof createServiceClient>
 
@@ -160,12 +161,16 @@ export async function getRematchRecalls(
   // own header comment above). Batched the same way the bookings/
   // match_stats_cache fetches above are.
   const squadRows: { booking_id: string; player_id: string; players: { name: string } | null }[] = []
+  // Paged: 200 bookings × up to 12 squad rows can exceed PostgREST's
+  // 1000-row cap (see fetchAllPages.ts).
   for (const ids of chunk(pastBookingIds, 200)) {
-    const { data } = await supabase
+    const rows = await fetchAllPages<any>(() => supabase
       .from('squad')
       .select('booking_id, player_id, players(name)')
       .in('booking_id', ids)
-    squadRows.push(...((data ?? []) as any[]))
+      .order('id', { ascending: true }),
+      'getRematchRecalls.squad')
+    squadRows.push(...rows)
   }
   const squadByBooking = new Map<string, SquadRef[]>()
   for (const row of squadRows) {

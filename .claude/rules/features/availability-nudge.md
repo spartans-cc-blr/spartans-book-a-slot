@@ -28,6 +28,7 @@ Also functions as a re-engagement channel: submitting any availability response 
 | `supabase/migrations/030_availability_nudge_log_delivery_status.sql` | Adds `status` (`pending`/`sent`/`failed`) and `error_message` — per-player delivery outcome, not just attempt |
 | `vercel.json` | Cron schedule entry: `"15 15 * * 0-3"` (15:15 UTC = 20:45 IST, Sun–Wed) |
 | `src/lib/webpush.ts` | Shared push-send utility, reused as-is (no changes for this feature) |
+| `src/lib/fetchAllPages.ts` | Pages a Hub-DB read past PostgREST's 1,000-row cap and throws on error — used by every roster-wide read in this feature (see the 14 Dec 2026 incident in §6) |
 
 ---
 
@@ -172,6 +173,9 @@ the same `15 15 * * 0-3` schedule as a reliable second trigger, safe to run
 alongside the existing `vercel.json` entry since the route's own
 `UNIQUE(player_id, nudge_date)` guard on `availability_nudge_log` means a
 same-day double-fire just lands as `already_nudged` on the second pass.
+
+**Incident — 14 Dec 2026, player histories silently truncated at 1,000 rows:** `buildPlayerHistories()` read every roster player's Y/O/E responses (joined to confirmed bookings) in one unpaginated, unordered request. PostgREST caps a response at 1,000 rows and prod had 1,526, so about a third of every history was dropped at random. Visible symptom: Dharmarajan Sundaram, who marked Y for and played the 25 Oct MSG 4.0 game, got a `tournament_eligibility` push on 14 Dec ("You haven't featured in MSG 4.0 yet"). It also pushes real regulars below `MIN_HISTORY_SAMPLE` into `reactivation_1/2` copy. The query also ignored `error`, so a failure read as "no history".
+Fixed with `fetchAllPages()` (`src/lib/fetchAllPages.ts`): pages with `.range()` and a deterministic `.order('id')` until a short page, and throws on error (the cron route already catches throws and alerts GC). Applied to `buildPlayerHistories()`, `getPriorNudgesThisWeek()` and `getWeeklyNudgeHistoryForPlayers()` (a week's log is ~540 rows by Wednesday and grows with the roster), the cron's `existingResponses` read (a failed read there would otherwise look like "nobody answered" and nudge everyone), and the squad read in `getRematchRecalls()` (200 bookings × 12 rows can exceed the cap). Unit tests in `src/lib/fetchAllPages.test.ts`. No data was changed and no backfill is needed; the next cron run reads full histories. A Supabase project-wide `max-rows` cap affects every roster-wide Hub read, so any new one should use `fetchAllPages()`.
 
 **Resolved as of this writing** (formerly listed here as pending):
 - Failure alerting on cron error via the shared `notifyGCs()` helper (now in `src/lib/webpush.ts`, used by both this cron and `lock-availability`)

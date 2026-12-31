@@ -24,6 +24,7 @@ import type { BookingLeaderInfo, LeaderMetric } from '@/lib/nudgeLeaderboard'
 import { attachGroundTournamentInfo, getBookingLeaders } from '@/lib/nudgeLeaderboard'
 import type { RematchRecallInfo } from '@/lib/nudgeRematch'
 import { getRematchRecalls } from '@/lib/nudgeRematch'
+import { fetchAllPages } from '@/lib/fetchAllPages'
 
 type ServiceClient = ReturnType<typeof createServiceClient>
 
@@ -205,20 +206,29 @@ export async function buildPlayerHistories(
   // (rescheduled-away) booking's availability response still counts toward
   // this player's habitual day/slot/format pattern, skewing which theme
   // pickNudgeCandidate() picks off a game that never actually happened.
-  const { data } = await supabase
-    .from('availability')
-    .select('player_id, response, bookings!inner(slot_time, format, game_date, tournament_id)')
-    .in('player_id', playerIds)
-    .in('response', ['Y', 'O', 'E'])
-    .eq('bookings.status', 'confirmed')
-
+  //
+  // Paged, not one request (fixed Dec 2026): roster-wide this is ~1,500+
+  // rows and PostgREST silently caps a response at 1000, which dropped a
+  // third of every history (wrong "you haven't featured in X yet" nudges,
+  // and real regulars pushed under MIN_HISTORY_SAMPLE into reactivation
+  // copy). A query error now throws instead of reading as "no history"; the
+  // cron route catches it and alerts GC.
   type Row = {
     player_id: string
     bookings: { slot_time: string; format: string; game_date: string; tournament_id: string | null }
   }
 
+  const data = await fetchAllPages<Row>(() => supabase
+    .from('availability')
+    .select('player_id, response, bookings!inner(slot_time, format, game_date, tournament_id)')
+    .in('player_id', playerIds)
+    .in('response', ['Y', 'O', 'E'])
+    .eq('bookings.status', 'confirmed')
+    .order('id', { ascending: true }),
+    'buildPlayerHistories')
+
   const byPlayer = new Map<string, Row[]>()
-  for (const row of ((data ?? []) as unknown as Row[])) {
+  for (const row of data) {
     const list = byPlayer.get(row.player_id) ?? []
     list.push(row)
     byPlayer.set(row.player_id, list)
@@ -717,17 +727,21 @@ export async function getPriorNudgesThisWeek(
   thisSunday.setDate(now.getDate() - dow)
   const thisSundayStr = thisSunday.toISOString().split('T')[0]
 
-  const { data } = await supabase
+  // Paged: a week of roster-wide nudges is already ~540 rows by Wednesday
+  // and grows with the roster (PostgREST caps a response at 1000).
+  const data = await fetchAllPages<{ player_id: string; booking_id: string; nudge_date: string }>(() => supabase
     .from('availability_nudge_log')
     .select('player_id, booking_id, nudge_date')
     .in('player_id', playerIds)
     .gte('nudge_date', thisSundayStr)
     .lt('nudge_date', today)
     .order('nudge_date', { ascending: false })
+    .order('id', { ascending: true }),
+    'getPriorNudgesThisWeek')
 
   // Rows arrive most-recent-first — keep only the first (i.e. most recent)
   // row seen per player.
-  for (const row of (data ?? [])) {
+  for (const row of data) {
     if (result.has(row.player_id)) continue
     result.set(row.player_id, {
       bookingId: row.booking_id,
@@ -812,14 +826,17 @@ export async function getWeeklyNudgeHistoryForPlayers(
   thisSunday.setDate(now.getDate() - dow)
   const thisSundayStr = thisSunday.toISOString().split('T')[0]
 
-  const { data } = await supabase
+  // Paged for the same reason as getPriorNudgesThisWeek above.
+  const data = await fetchAllPages<{ player_id: string; theme: string; booking_id: string }>(() => supabase
     .from('availability_nudge_log')
     .select('player_id, theme, booking_id')
     .in('player_id', playerIds)
     .gte('nudge_date', thisSundayStr)
     .lt('nudge_date', today)
+    .order('id', { ascending: true }),
+    'getWeeklyNudgeHistoryForPlayers')
 
-  for (const row of (data ?? [])) {
+  for (const row of data) {
     let entry = result.get(row.player_id)
     if (!entry) {
       entry = { usedThemes: new Set(), referencedBookingIds: new Set() }
