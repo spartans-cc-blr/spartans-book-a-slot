@@ -1,23 +1,27 @@
 'use client'
-// Bank-statement-style paginated wallet view — see features/wallet-ledger.md.
+// Bank-statement-style wallet view — see features/wallet-ledger.md.
 //
 // Reused in two places:
 //   - /wallet (player's own statement, read-only)
 //   - /admin/wallet (admin drilling into any one player's statement,
 //     `admin` prop enables inline correction + a quick add-entry form)
 //
-// Running balance is computed entirely client-side: the server only ever
-// returns `current_balance` (the account's live balance) plus a page of
-// transactions newest-first — walking that list from the top, each row's
-// "balance after" is the previous row's "balance before" (starting from
-// current_balance for the very first/most-recent row), so there's nothing
-// for the server to keep in sync across pages. Recomputed from scratch on
-// every render over the full accumulated list — cheap at this app's scale
-// (a club statement, not a high-volume ledger) and avoids any drift bugs
-// from trying to carry a running total across "Load older" clicks.
+// All / Credits / Debits tabs, month groups with subtotals, and a kind label
+// per row (§17). The server returns the whole statement, so the running
+// balance is worked out over every row before any tab filter: walking
+// newest-first from `current_balance`, each row's "balance after" is the
+// previous row's "balance before". A filtered row therefore still shows the
+// real balance after that transaction. Any change re-reads the statement.
 
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
+import {
+  WALLET_KIND_LABELS, formatWalletDate, groupByMonth, istMonth, matchLine, monthLabel,
+  rupees, signedRupees, walletDetail, walletKind, walletTotals,
+} from '@/lib/walletView'
+import { WalletTypeTabs, type WalletTab } from '@/components/wallet/WalletTypeTabs'
+
+const MONTHS_SHOWN = 3
 
 type Transaction = {
   id: string
@@ -30,6 +34,8 @@ type Transaction = {
   booking_id: string | null
   edited_at: string | null
   edited_by: string | null
+  opponent_name: string | null
+  game_date: string | null
 }
 
 type OpeningBalance = {
@@ -41,8 +47,6 @@ type OpeningBalance = {
   set_at: string | null
 }
 
-type Cursor = { created_at: string; id: string }
-
 interface WalletStatementClientProps {
   playerId?: string
   admin?: boolean
@@ -52,19 +56,14 @@ function formatSigned(n: number) {
   return `${n < 0 ? '-' : ''}₹${Math.abs(n).toLocaleString('en-IN')}`
 }
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
 export function WalletStatementClient({ playerId, admin }: WalletStatementClientProps) {
   const [loading, setLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [currentBalance, setCurrentBalance] = useState<number | null>(null)
   const [playerName, setPlayerName] = useState<string | null>(null)
-  const [hasMore, setHasMore] = useState(true)
-  const [nextCursor, setNextCursor] = useState<Cursor | null>(null)
+  const [tab, setTab] = useState<WalletTab>('all')
+  const [monthsShown, setMonthsShown] = useState(MONTHS_SHOWN)
   const [openingBalance, setOpeningBalance] = useState<OpeningBalance | null>(null)
 
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -97,55 +96,25 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
   const [sponsorSaving, setSponsorSaving] = useState(false)
   const [sponsorError, setSponsorError] = useState('')
 
-  const fetchPage = useCallback(async (cursor: Cursor | null) => {
-    const params = new URLSearchParams()
-    if (playerId) params.set('player_id', playerId)
-    if (cursor) {
-      params.set('cursor_created_at', cursor.created_at)
-      params.set('cursor_id', cursor.id)
-    }
-    const res = await fetch(`/api/wallet/transactions?${params.toString()}`)
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}))
-      throw new Error(d.error ?? 'Failed to load statement')
-    }
-    return res.json()
+  const load = useCallback(async () => {
+    const res = await fetch(`/api/wallet/transactions${playerId ? `?player_id=${playerId}` : ''}`)
+    const d = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(d.error ?? 'Failed to load statement')
+    setTransactions(d.transactions ?? [])
+    setCurrentBalance(d.current_balance ?? 0)
+    setPlayerName(d.player_name ?? null)
+    setOpeningBalance(d.opening_balance ?? null)
+    setError('')
   }, [playerId])
 
   useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError('')
-    fetchPage(null)
-      .then(d => {
-        if (cancelled) return
-        setTransactions(d.transactions ?? [])
-        setCurrentBalance(d.current_balance ?? 0)
-        setPlayerName(d.player_name ?? null)
-        setHasMore(!!d.has_more)
-        setNextCursor(d.next_cursor ?? null)
-        setOpeningBalance(d.opening_balance ?? null)
-      })
-      .catch(err => !cancelled && setError(err.message))
-      .finally(() => !cancelled && setLoading(false))
-    return () => { cancelled = true }
-  }, [fetchPage])
+    load().catch(err => setError(err.message)).finally(() => setLoading(false))
+  }, [load])
 
-  async function loadMore() {
-    if (!nextCursor || loadingMore) return
-    setLoadingMore(true)
-    setError('')
-    try {
-      const d = await fetchPage(nextCursor)
-      setTransactions(prev => [...prev, ...(d.transactions ?? [])])
-      setHasMore(!!d.has_more)
-      setNextCursor(d.next_cursor ?? null)
-      setOpeningBalance(d.opening_balance ?? null)
-    } catch (err: any) {
-      setError(err.message)
-    } finally {
-      setLoadingMore(false)
-    }
+  // The change itself has already saved by the time this runs, so a failed
+  // re-read must not look like a failed save.
+  async function refresh() {
+    await load().catch(() => setError('Saved, but the statement could not be refreshed. Reload the page to see it.'))
   }
 
   function startEdit(t: Transaction) {
@@ -202,8 +171,7 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
         setEditError(d.error ?? 'Failed to save correction.')
         return
       }
-      setTransactions(prev => prev.map(t => t.id === id ? { ...t, ...d.transaction } : t))
-      if (d.player) setCurrentBalance(d.player.wallet_balance)
+      await refresh()
       setEditingId(null)
     } finally {
       setEditSaving(false)
@@ -228,8 +196,7 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
         setDeleteError(d.error ?? 'Failed to delete transaction.')
         return
       }
-      setTransactions(prev => prev.filter(t => t.id !== id))
-      if (d.player) setCurrentBalance(d.player.wallet_balance)
+      await refresh()
       setDeletingId(null)
       setDeleteReason('')
     } finally {
@@ -261,8 +228,7 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
         setAddError(d.error ?? 'Failed to record transaction.')
         return
       }
-      setTransactions(prev => [d.transaction, ...prev])
-      setCurrentBalance(d.player.wallet_balance)
+      await refresh()
       setAddForm({ type: 'credit', amount: '', reason: '' })
       setShowAdd(false)
     } finally {
@@ -311,8 +277,7 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
         setSponsorError(d.error ?? 'Failed to record sponsorship.')
         return
       }
-      setTransactions(prev => [d.sponsor_transaction, ...prev])
-      setCurrentBalance(d.sponsor_player.wallet_balance)
+      await refresh()
       setSponsorForm({ amount: '', reason: '' })
       setSponsorBeneficiary(null)
       setSponsorSearch('')
@@ -376,7 +341,7 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
     return <p className="font-rajdhani text-sm text-red-700 dark:text-red-400">{error}</p>
   }
 
-  // Walk the accumulated list newest-first, deriving each row's post-
+  // Walk the whole list newest-first, deriving each row's post-
   // transaction balance from the account's current live balance.
   let carry = currentBalance ?? 0
   const rows = transactions.map(t => {
@@ -386,12 +351,26 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
     return { ...t, balanceAfter }
   })
 
+  const totals = walletTotals(transactions)
+  const since = transactions.length > 0 ? monthLabel(istMonth(transactions[transactions.length - 1].created_at)) : null
+  const months = groupByMonth(tab === 'all' ? rows : rows.filter(t => t.type === tab))
+  const visibleMonths = months.slice(0, monthsShown)
+  const hasOlder = months.length > visibleMonths.length
+
+  function changeTab(next: WalletTab) {
+    setTab(next)
+    setMonthsShown(MONTHS_SHOWN)
+    setEditingId(null)
+    setDeletingId(null)
+  }
+
   const balanceTone = (currentBalance ?? 0) >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'
 
   return (
     <div>
       {/* Header — current balance */}
-      <div className="bg-white dark:bg-ink-3 border border-[#D4C9B0] dark:border-ink-5 rounded p-5 mb-4 flex items-center justify-between flex-wrap gap-3">
+      <div className="bg-white dark:bg-ink-3 border border-[#D4C9B0] dark:border-ink-5 rounded p-5 mb-4">
+        <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           {playerName && admin && (
             <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500 mb-1">{playerName}</p>
@@ -410,6 +389,25 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
               {showSponsor ? '✕ Cancel' : '🎁 Sponsor'}
             </button>
           </div>
+        )}
+        </div>
+        {since && (
+          <>
+            <div className="grid grid-cols-2 gap-2.5 mt-4">
+              <div className="rounded px-3 py-2.5 bg-emerald-50 dark:bg-emerald-950/40">
+                <p className="font-rajdhani text-xs font-bold tracking-wide uppercase text-[#78716C] dark:text-zinc-400">Credits</p>
+                <p className="font-rajdhani text-lg font-bold text-emerald-700 dark:text-emerald-400">{signedRupees(totals.credits)}</p>
+                {totals.payments !== totals.credits && (
+                  <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-400">{rupees(totals.payments)} paid in, rest refunds or transfers</p>
+                )}
+              </div>
+              <div className="rounded px-3 py-2.5 bg-red-50 dark:bg-red-950/40">
+                <p className="font-rajdhani text-xs font-bold tracking-wide uppercase text-[#78716C] dark:text-zinc-400">Debits</p>
+                <p className="font-rajdhani text-lg font-bold text-red-700 dark:text-red-400">{signedRupees(-totals.debits)}</p>
+              </div>
+            </div>
+            <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500 mt-2">Totals since {since}</p>
+          </>
         )}
       </div>
 
@@ -497,13 +495,32 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
         </div>
       )}
 
+      {transactions.length > 0 && (
+        <div className="mb-4">
+          <WalletTypeTabs value={tab} onChange={changeTab} counts={{ credit: totals.credit_count, debit: totals.debit_count }} />
+        </div>
+      )}
+
       {/* Statement rows */}
       <div className="bg-white dark:bg-ink-3 border border-[#D4C9B0] dark:border-ink-5 rounded overflow-hidden">
-        {rows.length === 0 && !openingBalance && (
-          <p className="px-4 py-8 text-center font-rajdhani text-[#78716C] dark:text-zinc-600 text-sm">No transactions yet.</p>
+        {months.length === 0 && (tab !== 'all' || !openingBalance) && (
+          <p className="px-4 py-8 text-center font-rajdhani text-[#78716C] dark:text-zinc-600 text-sm">{tab === 'credit' ? 'No credits yet.' : tab === 'debit' ? 'No debits yet.' : 'No transactions yet.'}</p>
         )}
 
-        {rows.map(t => (
+        {visibleMonths.map(g => {
+          const sub = walletTotals(g.rows)
+          return (
+          <section key={g.month} aria-label={monthLabel(g.month)}>
+          <div className="flex items-center justify-between gap-3 px-4 py-2 bg-parchment-2 dark:bg-ink-4 border-b border-[#E2DACE] dark:border-ink-5 font-rajdhani text-sm font-bold">
+            <h3 className="text-[#1C1917] dark:text-parchment">{monthLabel(g.month)}</h3>
+            <p className="flex gap-3">
+              {sub.credit_count > 0 && <span className="text-emerald-700 dark:text-emerald-400">{signedRupees(sub.credits)}</span>}
+              {sub.debit_count > 0 && <span className="text-red-700 dark:text-red-400">{signedRupees(-sub.debits)}</span>}
+            </p>
+          </div>
+        {g.rows.map(t => {
+          const detail = [matchLine(t.opponent_name, t.game_date), walletDetail(t)].filter(Boolean).join(' · ')
+          return (
           <div key={t.id} className="border-b border-[#E2DACE] dark:border-ink-4 last:border-b-0">
             {/* flex-1 on the label block (not justify-between across all
                 three children) is what keeps the amount/Bal column and the
@@ -514,23 +531,29 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
                 min-width so ₹38 and ₹1,748 both right-align to the same
                 column instead of the text itself shifting Edit around. */}
             <div className="px-4 py-3 flex items-center gap-3">
+              <span aria-hidden className={`w-7 h-7 rounded-full grid place-items-center flex-shrink-0 font-bold text-sm ${t.type === 'credit'
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
+                : 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-400'}`}>
+                {t.type === 'credit' ? '↓' : '↑'}
+              </span>
               <div className="min-w-0 flex-1">
-                <p className="font-rajdhani text-sm text-[#1C1917] dark:text-parchment truncate">
-                  {t.reason}
+                <p className="font-rajdhani text-sm font-semibold text-[#1C1917] dark:text-parchment">
+                  {WALLET_KIND_LABELS[walletKind(t)]}
                   {t.edited_at && (
                     <span className="ml-2 font-rajdhani text-[10px] font-bold uppercase tracking-wide text-sky-500 border border-sky-300 dark:border-sky-800 rounded px-1.5 py-0.5">
                       edited
                     </span>
                   )}
                 </p>
-                {t.notes && <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500 truncate">{t.notes}</p>}
-                <p className="font-rajdhani text-[10px] text-[#78716C] dark:text-zinc-600 mt-0.5">
-                  {formatDate(t.created_at)}
+                {detail && <p className="font-rajdhani text-xs text-[#57534E] dark:text-zinc-400 break-words">{detail}</p>}
+                {t.notes && <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500 break-words">{t.notes}</p>}
+                <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500 mt-0.5">
+                  {formatWalletDate(t.created_at)}
                   {t.booking_id && (
                     <>
                       {' · '}
                       <Link href={`/matches/history/${t.booking_id}`}
-                        className="text-gold-dim hover:text-amber-700 dark:hover:text-gold transition-colors">
+                        className="whitespace-nowrap text-gold-dim hover:text-amber-700 dark:hover:text-gold transition-colors">
                         📊 View Scorecard
                       </Link>
                     </>
@@ -539,8 +562,8 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
               </div>
               <div className="flex items-center gap-3 flex-shrink-0">
                 <div className="text-right min-w-[92px]">
-                  <p className={`font-rajdhani text-sm font-bold ${t.type === 'credit' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
-                    {t.type === 'credit' ? '+' : '-'}₹{Number(t.amount).toLocaleString('en-IN')}
+                  <p className={`font-rajdhani text-sm font-bold ${t.type === 'credit' ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}`}>
+                    {signedRupees(t.type === 'credit' ? Number(t.amount) : -Number(t.amount))}
                   </p>
                   <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500">Bal {formatSigned(t.balanceAfter)}</p>
                 </div>
@@ -659,9 +682,13 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
               </div>
             )}
           </div>
-        ))}
+          )
+        })}
+          </section>
+          )
+        })}
 
-        {!hasMore && openingBalance && (
+        {tab === 'all' && !hasOlder && openingBalance && (
           <div className="bg-parchment-2/60 dark:bg-ink-4/60">
             <div className="px-4 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
@@ -725,10 +752,10 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
         <p className="font-rajdhani text-xs text-red-700 dark:text-red-400 mt-2">{error}</p>
       )}
 
-      {hasMore && (
-        <button onClick={loadMore} disabled={loadingMore}
-          className="mt-4 w-full font-rajdhani text-xs font-bold tracking-wide border border-[#D4C9B0] dark:border-ink-5 hover:border-gold-dim text-[#57534E] dark:text-zinc-400 hover:text-amber-700 dark:hover:text-gold disabled:opacity-40 px-4 py-2.5 rounded transition-colors">
-          {loadingMore ? 'Loading...' : 'Load Older Transactions'}
+      {hasOlder && (
+        <button onClick={() => setMonthsShown(n => n + MONTHS_SHOWN)}
+          className="mt-4 w-full font-rajdhani text-xs font-bold tracking-wide border border-[#D4C9B0] dark:border-ink-5 hover:border-gold-dim text-[#57534E] dark:text-zinc-400 hover:text-amber-700 dark:hover:text-gold px-4 py-2.5 rounded transition-colors">
+          Show Older Months
         </button>
       )}
     </div>

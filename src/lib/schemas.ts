@@ -1,5 +1,6 @@
 // src/lib/schemas.ts
 import { z } from 'zod'
+import { WALLET_KINDS, type WalletKind } from '@/lib/walletView'
 import { isCricheroesUrl } from '@/lib/cricheroesId'
 
 // ── SHARED CONSTANTS ────────────────────────────────────────────────────────
@@ -404,6 +405,15 @@ export const walletTransactionEditSchema = z.object({
     || data.notes !== undefined || data.created_at !== undefined,
   'At least one field must change'
 )
+
+// GET /api/wallet/transactions?scope=all — admin club-wide ledger filters.
+export const walletLedgerQuerySchema = z.object({
+  month: z.union([z.literal('latest'), z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/)]).optional(),
+  type: z.enum(['credit', 'debit']).optional(),
+  kind: z.enum(WALLET_KINDS as [WalletKind, ...WalletKind[]]).optional(),
+  player_id: z.string().uuid().optional(),
+  offset: z.coerce.number().int().min(0).default(0),
+})
 
 // DELETE /api/wallet/transactions — admin-only removal of a mistaken row.
 // Soft-delete only (see migration 076) — never a raw DELETE — so a reason

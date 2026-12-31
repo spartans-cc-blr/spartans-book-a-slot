@@ -190,7 +190,7 @@ export default function AdminPlayersPage() {
     const res = await fetch(`/api/wallet/transactions?player_id=${playerId}`)
     if (res.ok) {
       const d = await res.json()
-      setWalletHistory(prev => ({ ...prev, [playerId]: d.transactions ?? [] }))
+      setWalletHistory(prev => ({ ...prev, [playerId]: (d.transactions ?? []).slice(0, 20) }))
     }
   }
 

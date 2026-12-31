@@ -6,16 +6,16 @@
 //     admin-only cross-player lookup, same "own by default, admin
 //     override via ?player_id=" convention as
 //     /api/player/future-availability.
-//   • `scope=all` (admin only): a club-wide ledger across every player,
-//     each row carrying the player's name — feeds the /admin/wallet hub's
-//     "Recent Transactions" list.
-//   • Cursor-paginated via `cursor_created_at` + `cursor_id` (the last row
-//     of the previous page) — 20 rows per page. Once the single-player
-//     mode has genuinely reached the end (`has_more: false`), the response
-//     also includes `opening_balance` — the "Brought Forward" line the
-//     client renders as the final row of the statement. See §"Brought
-//     Forward" in the feature doc for why this is computed, not stored,
-//     unless an admin has explicitly overridden it.
+//     Returns the player's whole statement: the client needs every row to
+//     total, count and filter by credit/debit while still showing each
+//     row's true running balance. `opening_balance` is the "Brought
+//     Forward" line — see §"Brought Forward" in the feature doc for why
+//     it's computed, not stored, unless an admin has overridden it.
+//   • `scope=all` (admin only): the club-wide ledger across every player,
+//     for the /admin/wallet transactions table. Filters: `month`
+//     (YYYY-MM in IST, `latest`, or omitted for all time), `player_id`,
+//     `type`, `kind`. 50 rows per page via `offset`; totals always cover
+//     every matching row, not just the page. See §17 of the feature doc.
 //
 // POST — admin-only wallet adjustment (unchanged from the original S-1
 //   route, plus an optional `created_at` for backdating a historic entry
@@ -58,10 +58,51 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { createServiceClient } from '@/lib/supabase'
 import { RATE_LIMITS, rateLimit } from '@/lib/rateLimit'
-import { walletTransactionSchema, walletTransactionEditSchema, walletTransactionDeleteSchema } from '@/lib/schemas'
+import { walletTransactionSchema, walletTransactionEditSchema, walletTransactionDeleteSchema, walletLedgerQuerySchema } from '@/lib/schemas'
 import { sendPushToPlayer } from '@/lib/webpush'
+import { istMonth, istMonthRange, walletKind, walletTotals } from '@/lib/walletView'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 50
+const LEDGER_COLUMNS =
+  'id, type, amount, reason, notes, created_by, created_at, booking_id, edited_at, edited_by, booking:bookings(opponent_name, game_date)'
+
+type LedgerFilter = { playerId?: string | null; from?: string; to?: string }
+
+// Every live ledger row matching the filter, newest first. PostgREST silently
+// caps a response at 1000 rows, so page explicitly.
+async function fetchLedger(
+  supabase: ReturnType<typeof createServiceClient>,
+  filter: LedgerFilter,
+  withPlayer = false,
+): Promise<any[]> {
+  const CHUNK = 1000
+  const all: any[] = []
+  for (let start = 0; ; start += CHUNK) {
+    let query = supabase
+      .from('wallet_transactions')
+      .select((withPlayer ? `${LEDGER_COLUMNS}, player_id, players(name)` : LEDGER_COLUMNS) as any)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(start, start + CHUNK - 1)
+    if (filter.playerId) query = query.eq('player_id', filter.playerId)
+    if (filter.from) query = query.gte('created_at', filter.from)
+    if (filter.to) query = query.lt('created_at', filter.to)
+    const { data, error } = await query
+    if (error) throw new Error(error.message)
+    all.push(...((data ?? []) as any[]))
+    if (!data || data.length < CHUNK) return all
+  }
+}
+
+function shapeRow({ booking, players, ...t }: any) {
+  return {
+    ...t,
+    ...(players !== undefined ? { player_name: players?.name ?? null } : {}),
+    opponent_name: booking?.opponent_name ?? null,
+    game_date: booking?.game_date ?? null,
+  }
+}
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
@@ -150,8 +191,6 @@ export async function GET(req: NextRequest) {
 
   const isAdmin = !!user.isAdmin
   const scope = req.nextUrl.searchParams.get('scope')
-  const cursorCreatedAt = req.nextUrl.searchParams.get('cursor_created_at')
-  const cursorId = req.nextUrl.searchParams.get('cursor_id')
 
   const limited = await rateLimit(req, RATE_LIMITS.publicRead, user.playerId ?? user.email)
   if (limited) return limited
@@ -162,30 +201,41 @@ export async function GET(req: NextRequest) {
   if (scope === 'all') {
     if (!isAdmin) return NextResponse.json({ error: 'Unauthorised' }, { status: 403 })
 
-    let query = supabase
-      .from('wallet_transactions')
-      .select('id, player_id, type, amount, reason, notes, created_by, created_at, booking_id, edited_at, edited_by, players(name)')
-      .is('deleted_at', null)
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(PAGE_SIZE + 1)
-
-    if (cursorCreatedAt && cursorId) {
-      query = query.or(`created_at.lt.${cursorCreatedAt},and(created_at.eq.${cursorCreatedAt},id.lt.${cursorId})`)
+    const parsed = walletLedgerQuerySchema.safeParse(
+      Object.fromEntries(Array.from(req.nextUrl.searchParams.entries()).filter(([k, v]) => k !== 'scope' && v !== ''))
+    )
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' }, { status: 400 })
     }
+    const { type, kind, player_id, offset } = parsed.data
 
-    const { data, error } = await query
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    // First and last month with any entry, for the month picker.
+    const edge = (ascending: boolean) => supabase
+      .from('wallet_transactions').select('created_at').is('deleted_at', null)
+      .order('created_at', { ascending }).limit(1).maybeSingle()
+    const [first, last] = await Promise.all([edge(true), edge(false)])
+    const edgeErr = first.error ?? last.error
+    if (edgeErr) return NextResponse.json({ error: edgeErr.message }, { status: 500 })
+    const firstMonth = first.data ? istMonth(first.data.created_at) : null
+    const lastMonth = last.data ? istMonth(last.data.created_at) : null
+    const month = parsed.data.month === 'latest' ? lastMonth : parsed.data.month ?? null
 
-    const rows = data ?? []
-    const hasMore = rows.length > PAGE_SIZE
-    const page = hasMore ? rows.slice(0, PAGE_SIZE) : rows
-    const last = page[page.length - 1]
+    let inPeriod: any[]
+    try {
+      inPeriod = await fetchLedger(supabase, { playerId: player_id, ...(month ? istMonthRange(month) : {}) }, true)
+    } catch (err: any) {
+      return NextResponse.json({ error: err.message }, { status: 500 })
+    }
+    const matching = inPeriod.filter(t => (!type || t.type === type) && (!kind || walletKind(t) === kind))
 
     return NextResponse.json({
-      transactions: page.map(t => ({ ...t, player_name: (t as any).players?.name ?? null })),
-      has_more: hasMore,
-      next_cursor: hasMore && last ? { created_at: last.created_at, id: last.id } : null,
+      transactions: matching.slice(offset, offset + PAGE_SIZE).map(shapeRow),
+      has_more: matching.length > offset + PAGE_SIZE,
+      month,
+      first_month: firstMonth,
+      last_month: lastMonth,
+      period_totals: walletTotals(inPeriod), // month + player only
+      view_totals: walletTotals(matching),   // every filter applied
     })
   }
 
@@ -208,59 +258,31 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Player not found' }, { status: 404 })
   }
 
-  let query = supabase
-    .from('wallet_transactions')
-    .select('id, type, amount, reason, notes, created_by, created_at, booking_id, edited_at, edited_by')
-    .eq('player_id', targetPlayerId)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: false })
-    .limit(PAGE_SIZE + 1)
-
-  if (cursorCreatedAt && cursorId) {
-    query = query.or(`created_at.lt.${cursorCreatedAt},and(created_at.eq.${cursorCreatedAt},id.lt.${cursorId})`)
+  let ledger: any[]
+  try {
+    ledger = await fetchLedger(supabase, { playerId: targetPlayerId })
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 })
   }
 
-  const { data, error } = await query
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  const currentBalance = Number(playerRow.wallet_balance ?? 0)
+  const totals = walletTotals(ledger)
+  const computed = currentBalance - (totals.credits - totals.debits)
+  const override = playerRow.wallet_opening_balance
 
-  const rows = data ?? []
-  const hasMore = rows.length > PAGE_SIZE
-  const page = hasMore ? rows.slice(0, PAGE_SIZE) : rows
-  const last = page[page.length - 1]
-
-  const response: Record<string, unknown> = {
-    transactions: page,
-    has_more: hasMore,
-    next_cursor: hasMore && last ? { created_at: last.created_at, id: last.id } : null,
-    current_balance: Number(playerRow.wallet_balance ?? 0),
+  return NextResponse.json({
+    transactions: ledger.map(shapeRow),
+    current_balance: currentBalance,
     player_name: playerRow.name,
-  }
-
-  // Only computed once the statement has genuinely reached the end — no
-  // point summing every transaction on every page of a long history.
-  if (!hasMore) {
-    const { data: allTx } = await supabase
-      .from('wallet_transactions')
-      .select('type, amount')
-      .eq('player_id', targetPlayerId)
-      .is('deleted_at', null)
-    const ledgerSum = (allTx ?? []).reduce(
-      (sum, t) => sum + (t.type === 'credit' ? Number(t.amount) : -Number(t.amount)), 0
-    )
-    const computed = Number(playerRow.wallet_balance ?? 0) - ledgerSum
-    const override = playerRow.wallet_opening_balance
-    response.opening_balance = {
+    opening_balance: {
       amount: override != null ? Number(override) : computed,
       is_override: override != null,
       computed_amount: computed,
       note: playerRow.wallet_opening_balance_note ?? null,
       set_by: playerRow.wallet_opening_balance_set_by ?? null,
       set_at: playerRow.wallet_opening_balance_set_at ?? null,
-    }
-  }
-
-  return NextResponse.json(response)
+    },
+  })
 }
 
 export async function PATCH(req: NextRequest) {

@@ -61,7 +61,7 @@ Spartans Hub is a unified Club Operations Platform replacing three disconnected 
 | Route | Component | Data source |
 |---|---|---|
 | `/profile` | Server + client form | `players` (own row only — IDOR protected) |
-| `/wallet` | Server → `WalletStatementClient` (client) | `wallet_transactions` (own rows, paginated), `players.wallet_balance`/`wallet_opening_balance*`; see `features/wallet-ledger.md` |
+| `/wallet` | Server → `WalletStatementClient` (client) | `wallet_transactions` (own rows; All/Credits/Debits tabs), `players.wallet_balance`/`wallet_opening_balance*`; see `features/wallet-ledger.md` |
 | `/matches/history` | Server → `MatchHistoryClient` (client) | `bookings` (past confirmed), `scorecard_uploads`, `match_stats_cache`, `squad`; upload/sync/verify/flag actions gated per-booking to captain/VC/wrangler/admin, but the verified status itself is visible to every viewer — see `features/post-match-scorecard.md` §14 |
 | `/leaderboard` | Server → `LeaderboardMilestones`/`LeaderboardMonthly`/`LeaderboardTable` (client) | Analytics DB (`batting_stats`/`bowling_stats`/`fielding_stats`/`team_list`) via `src/lib/playerStats.ts`, joined to Hub `players`; year/month/tournament/ground/format filters — see `features/leaderboard.md` |
 | `/players` | Server → `PlayerDirectoryGrid` (client) | Club-wide player directory (replaced the GC-only `/gc-players`, which now redirects) — public-profile `players` fields only (no wallet; an Active/Inactive/All filter, default Active, from a server-derived `is_active` boolean), last played from `squad`⋈`bookings`, career highlights from the analytics DB via `getCareerHighlightsByPlayer()`; every card links to `/players/[id]/stats` — see `features/player-directory.md` |
@@ -115,7 +115,7 @@ Spartans Hub is a unified Club Operations Platform replacing three disconnected 
 | `/admin/player-reconciliation` | Resolves analytics-DB scorecard `player_name` strings to Hub `players.id` — suggestions, confirm/ignore, "Run Reconciliation Pass"; see `features/player-identity-resolution.md` |
 | `/admin/records` | Admin-only inbox of club records broken by a newly synced scorecard — share to the club WhatsApp group or ignore; see `features/record-breaking.md` |
 | `/admin/finance` | Club balance sheet (opening figures from the legacy sheet up to 2026, Hub data from 1 Jan 2027), bank balance, manual expense entries; see `features/finance-balance-sheet.md` |
-| `/admin/wallet` | Hub for pending fee applications (links to `/admin/bookings/[id]`), player search + full statement/quick top-up/correction, club-wide recent-transactions feed; see `features/wallet-ledger.md` |
+| `/admin/wallet` | Hub for pending fee applications (links to `/admin/bookings/[id]`), player search + full statement/quick top-up/correction, club-wide Credit/Debit transactions table (filter by type, month, kind, player); see `features/wallet-ledger.md` |
  
 ### `AdminSidebar` — "Hub Views" (added October 2026, rebuilt as real dropdowns later the same month)
 
@@ -222,7 +222,7 @@ needs the same treatment.
 | `/api/milestones/mark-seen` | POST | Own session | Advances the signed-in player's own `milestones_seen_at` cursor to now; player_id and timestamp always server-derived |
 | `/api/birthdays/today` | GET | Any signed-in, non-expelled member | Broadcast feed for the birthday wishes modal — players whose `dob` falls on today's IST date, gated on the viewer's own `birthday_wishes_seen_date` cursor; see `features/birthday-wishes.md` |
 | `/api/birthdays/mark-seen` | POST | Own session | Advances the signed-in player's own `birthday_wishes_seen_date` cursor to today; player_id and date always server-derived |
-| `/api/wallet/transactions` | GET | Own (any signed-in player with a `playerId`), or admin via `?player_id=`/`?scope=all` | Cursor-paginated bank-statement read — own by default; feeds `/wallet` and, in admin mode, `/admin/wallet`; see `features/wallet-ledger.md` |
+| `/api/wallet/transactions` | GET | Own (any signed-in player with a `playerId`), or admin via `?player_id=`/`?scope=all` | Whole bank statement, own by default; `scope=all` is the filtered club-wide ledger (`offset`-paged, with totals); feeds `/wallet` and, in admin mode, `/admin/wallet`; see `features/wallet-ledger.md` |
  
 ### Notification preferences API
 
