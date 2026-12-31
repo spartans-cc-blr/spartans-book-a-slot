@@ -149,6 +149,9 @@ It uses the same figures as the page, worded for people who don't keep the books
 
 - **Plain names and one-line notes** (`WORDING` in `financeReport.ts`). The
   page itself keeps the legacy sheet's names.
+- **Match fees Advance / Match Fees Adjustments** both come from tournaments
+  that demanded an advance and then adjusted it against match fees as games
+  were played. The club has joined none since the start of 2026.
 - **Opening and closing balance per year.** Total Balance covers all years, so
   two or three years of income and expenses don't add up to it on their own.
   The PDF shows the latest three calendar years at most; earlier ones, always

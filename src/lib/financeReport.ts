@@ -10,15 +10,15 @@ const MAX_YEARS = 3
 // Plain names and one-line explanations, used in the PDF only.
 const WORDING: Record<string, { label: string; note?: string }> = {
   cash_reserves:               { label: 'Cash reserves' },
-  match_fee_advance:           { label: 'Match fee advances received', note: 'A minus means an earlier advance was used up' },
+  match_fee_advance:           { label: 'Tournament advance payments', note: 'For tournaments that asked for fees upfront; a minus is the later adjustment' },
   accrued_cash_wallet:         { label: 'Wallet top-ups by players', note: 'Net of refunds and other wallet deductions; pays for match fees' },
   pending_dues:                { label: 'Dues recorded in the spreadsheet' },
   membership_fee:              { label: 'Membership fees', note: 'The part that belongs to the club' },
   bank_interest:               { label: 'Bank interest' },
   scheduled_match_fees_unpaid: { label: 'Fees set aside for upcoming matches' },
   match_fees_paid:             { label: 'Match fees paid to organisers' },
-  match_fee_advances_paid:     { label: 'Advances paid to organisers', note: 'Paid ahead, to be used against later match fees' },
-  match_fee_adjustments:       { label: 'Organiser advances used', note: 'A minus means match fees were met from money paid earlier' },
+  match_fee_advances_paid:     { label: 'Advances paid to tournaments', note: 'Paid upfront, to be adjusted against later match fees' },
+  match_fee_adjustments:       { label: 'Tournament advances adjusted', note: 'A minus is match fees covered by advances paid earlier' },
   irrecoverable_match_fees:    { label: 'Match fees written off', note: 'Fees the club could not recover' },
   rewards_recognition:         { label: 'Rewards and recognition' },
   health_fitness:              { label: 'Health and fitness' },
