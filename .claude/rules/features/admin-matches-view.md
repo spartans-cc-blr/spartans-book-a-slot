@@ -86,6 +86,22 @@ grants nothing; the public `/schedule` payload is unchanged).
   block. Each opens the existing form with `?date=&slot=&from=calendar`
   (reserve adds `&mode=reserved`). R1–R8 validation runs as usual; a full
   weekend shows a note that booking needs an R1 override.
+- **Full weekend (December 2026):** with 3 confirmed games, an open slot shows
+  grey "🔒 Weekend full · Override" instead of green "Open"; tapping it opens the
+  same menu. Slot status itself is per day, which is why the slot used to look
+  free. `/api/bookings/reserve` and plain soft blocks don't check R1, so both
+  forms show an advisory `WeekendFullWarning`
+  (`src/components/admin/WeekendFullWarning.tsx`, reads
+  `/api/availability?from=<Saturday>&weeks=1`). It never blocks saving; a
+  knockout hold is refused by the server under R1, and the warning says so.
+- **Fixed December 2026:** the new-booking form's reset-on-mode-change effect
+  also ran on first render and wiped the calendar's `?date=&slot=` prefill; it
+  now runs only when the mode changes. The slot menu was also clipped by the
+  grid's (and, on mobile, the day card's) overflow container.
+- **"＋ One-day cup" (December 2026):** shown on a "Play in progress" slot only
+  when `one_day_cup` is set (admin payload only), i.e. a one-day tournament
+  already plays that day and `canTakeOneDayCupGame()` (`src/lib/validation.ts`)
+  finds no R4–R7 error for its next game. Otherwise plain "Play in progress".
 - Since this calendar menu already reaches both `/admin/bookings/new` and
   `/admin/soft-blocks/new`, the standalone "New Booking"/"Soft Blocks"
   shortcut rows were removed from `AdminSidebar.tsx`'s `NAV` array

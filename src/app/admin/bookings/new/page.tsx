@@ -1,13 +1,14 @@
 'use client'
 
 import { readJsonSafe, UNCERTAIN_SAVE_MESSAGE } from '@/lib/readJsonSafe'
-import { Suspense, useState, useEffect, useCallback } from 'react'
+import { Suspense, useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { Tournament, SlotTime, GameFormat, ValidationResult, RuleCheckItem } from '@/types'
 import { StageTypeToggle } from '@/components/admin/StageTypeToggle'
 import { PracticeToggle } from '@/components/admin/PracticeToggle'
 import { RuleCheckStrip, ruleChecksAllPassed } from '@/components/admin/RuleCheckStrip'
 import { opponentFromMatchSlug } from '@/lib/cricheroesMatchUrl'
+import { WeekendFullWarning } from '@/components/admin/WeekendFullWarning'
 import BookingCaptainSelect from '@/components/admin/BookingCaptainSelect'
 import { captainRequestFields } from '@/lib/bookingCaptainShared'
 
@@ -115,7 +116,12 @@ function NewBookingForm() {
     refreshGrounds()
   }, [])
 
+  // Clear the form when the admin switches mode, but not on first render,
+  // which would wipe the calendar's ?date=&slot= pre-fill.
+  const lastMode = useRef(mode)
   useEffect(() => {
+    if (lastMode.current === mode) return
+    lastMode.current = mode
     setGameDate(''); setSlotTime(''); setFormat(''); setNotes('')
     setTournamentId(''); setGroundId(''); setCaptainId('')
     setOpponentName(''); setMatchId(''); setCricHeroesUrl(''); setMatchTime(''); setMatchTimeTouched(false)
@@ -628,6 +634,8 @@ function NewBookingForm() {
               <p>If not confirmed within <strong>48 hours</strong>, the reservation is automatically released.</p>
             </div>
           )}
+
+          {mode === 'reserved' && <WeekendFullWarning date={gameDate} kind="reserve" />}
 
           {submitError && (
             <div className="bg-red-50 dark:bg-red-950 border border-red-300 dark:border-red-800 text-red-700 dark:text-red-400 font-rajdhani text-sm px-4 py-3 rounded">

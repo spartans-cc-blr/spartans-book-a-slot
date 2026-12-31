@@ -189,7 +189,7 @@ export function ScheduleGrid({ playerView = false, adminMode = false }: { player
           const [dayName, dayNum, mon] = day.label.split(' ')
 
           return (
-            <div key={day.date} className="bg-white dark:bg-ink-3 border border-[#D4C9B0] dark:border-ink-5 rounded overflow-hidden animate-fade-up"
+            <div key={day.date} className={`bg-white dark:bg-ink-3 border border-[#D4C9B0] dark:border-ink-5 rounded animate-fade-up ${adminMode ? '' : 'overflow-hidden'}`}
               style={{ animationDelay: `${di * 60}ms` }}>
               <button className="w-full flex items-center gap-3 p-3 text-left border-b border-[#D4C9B0] dark:border-ink-5"
                 onClick={() => toggleDay(day.date)}>
@@ -295,7 +295,8 @@ export function ScheduleGrid({ playerView = false, adminMode = false }: { player
       </div>
 
       {/* ── TABLET / DESKTOP: Grid table ── */}
-      <div className="hidden md:block overflow-x-auto">
+      {/* Admin slot menus open below their cell, so don't clip them there. */}
+      <div className={`hidden md:block ${adminMode ? '' : 'overflow-x-auto'}`}>
         <table className="w-full border-collapse">
           <thead>
             <tr>
@@ -469,12 +470,16 @@ function AdminSlot({ date, slot, weekendFull, variant }: {
     return (
       <div className="relative">
         <button onClick={() => setMenu(m => !m)}
-          className={`${base} items-center bg-emerald-50 dark:bg-emerald-950 border-emerald-300 dark:border-emerald-800 hover:border-emerald-500 transition-colors`}
-          aria-expanded={menu} title="Book, reserve or block this slot">
-          <span className="font-rajdhani text-[11px] font-bold tracking-wide text-emerald-700 dark:text-emerald-400">
-            {slot.status === 't20only' ? 'Open · T20 only' : 'Open'}
+          className={`${base} items-center transition-colors ${weekendFull
+            ? 'bg-parchment-2 dark:bg-zinc-900 border-[#D4C9B0] dark:border-zinc-700 hover:border-amber-400'
+            : 'bg-emerald-50 dark:bg-emerald-950 border-emerald-300 dark:border-emerald-800 hover:border-emerald-500'}`}
+          aria-expanded={menu} title={weekendFull ? 'Weekend already has 3 games — book, reserve or block anyway' : 'Book, reserve or block this slot'}>
+          <span className={`font-rajdhani text-[11px] font-bold tracking-wide ${weekendFull ? 'text-[#57534E] dark:text-zinc-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
+            {weekendFull ? '🔒 Weekend full' : slot.status === 't20only' ? 'Open · T20 only' : 'Open'}
           </span>
-          <span className="font-rajdhani text-[9px] font-bold uppercase tracking-wider text-emerald-700/70 dark:text-emerald-400/70">＋ Book</span>
+          <span className={`font-rajdhani text-[9px] font-bold uppercase tracking-wider ${weekendFull ? 'text-amber-700 dark:text-gold underline' : 'text-emerald-700/70 dark:text-emerald-400/70'}`}>
+            {weekendFull ? 'Override' : '＋ Book'}
+          </span>
         </button>
         {menu && (
           <>
@@ -482,7 +487,7 @@ function AdminSlot({ date, slot, weekendFull, variant }: {
             <div className="absolute z-20 left-0 top-full mt-1 w-52 bg-white dark:bg-ink-3 border border-[#D4C9B0] dark:border-ink-5 rounded shadow-lg p-1 text-left">
               <p className="font-rajdhani text-[10px] font-bold tracking-wide uppercase text-[#78716C] dark:text-zinc-500 px-2 py-1">{date} · {slot.time}</p>
               {weekendFull && (
-                <p className="font-rajdhani text-[10px] text-amber-700 dark:text-amber-400 px-2 pb-1">Weekend already has 3 games — booking needs an R1 override.</p>
+                <p className="font-rajdhani text-[10px] text-amber-700 dark:text-amber-400 px-2 pb-1">Weekend already has 3 games{slot.status === 't20only' ? '; T20 only' : ''}. Booking needs an R1 override.</p>
               )}
               {[
                 { href: `/admin/bookings/new?${qs}`, label: '🏏 Book game' },
@@ -502,10 +507,11 @@ function AdminSlot({ date, slot, weekendFull, variant }: {
   }
 
   const note = slot.status === 'clash' ? 'Play in progress' : '—'
-  // A clash slot can still take the next game of the same one-day tournament
-  // (R5 is skipped between its own games). Booking is still validated
-  // server-side, so this only opens the form. See features/team-stats.md §4.1.
-  if (slot.status === 'clash') {
+  // A clash slot can still take the next game of a one-day tournament already
+  // playing that day (R5 is skipped between its own games). The API sets
+  // one_day_cup only then. Booking is still validated server-side, so this
+  // only opens the form. See features/team-stats.md §4.1.
+  if (slot.status === 'clash' && slot.one_day_cup) {
     return (
       <Link href={`/admin/bookings/new?${qs}`} title="R5 doesn't apply between games of the same one-day tournament"
         className={`${base} items-center bg-white dark:bg-ink-3 border-[#D4C9B0] dark:border-ink-5 hover:border-amber-400 transition-colors`}>

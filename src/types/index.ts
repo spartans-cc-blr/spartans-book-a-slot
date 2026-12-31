@@ -163,6 +163,7 @@ export interface SlotInfo {
   // Admin calendar only (/api/availability?admin=1, session-checked)
   booking_id?:      string
   block_reason?:    string | null
+  one_day_cup?:     boolean   // clash slot that can still take a one-day cup's next game
 }
 
 export interface DayAvailability {
