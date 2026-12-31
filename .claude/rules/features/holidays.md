@@ -53,6 +53,7 @@ The form defaults the switch on for Fri–Mon and off for Tue–Thu. In the 2027
 - **Once only:** each holiday is claimed through `push_claimed_at` before sending. A failure while building the audience releases the claim so the later run retries. Changing the date clears it.
 - **Pop-up:** `GlobalHolidayModal`, through `/api/modals/pending`, all day IST, once per player (`players.holiday_wishes_seen_date`). The admin's Preview uses the same dialog.
 - A push switched on after the 10:07 run is not sent. The pop-up works immediately.
+- **Special dates** that are not holidays (New Year, say) use the same table with `affects_weekend` off: they carry a wish and never trigger R9. New Year 2027 was added straight to the live table, not in the migration.
 - **Seeded wishes start switched off**, so nothing goes out until the admin turns it on.
 
 ## 5. Database — migration `095_holidays.sql`

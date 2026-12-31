@@ -120,12 +120,12 @@ export default function AdminHolidaysPage() {
         <div className="max-w-xl">
           <h1 className="font-cinzel text-xl font-bold text-amber-700 dark:text-gold">Holidays</h1>
           <p className={`text-sm mt-1 ${muted}`}>
-            Choose which wishes go to the club, and which weekends to go easy on when giving dates to organisers.
+            Choose which wishes go to the club, and which weekends to go easy on when giving dates to organisers. Add any other date worth a wish too, such as New Year.
           </p>
         </div>
         <button onClick={() => openForm(EMPTY)}
           className="text-sm font-bold bg-crimson hover:bg-crimson-dark text-white px-4 py-2 rounded">
-          + Add holiday
+          + Add date
         </button>
       </div>
 
@@ -161,7 +161,7 @@ export default function AdminHolidaysPage() {
       {!loading && (
         <section>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="font-cinzel text-base font-semibold text-[#1C1917] dark:text-parchment">{showPast ? 'Past holidays' : 'Upcoming holidays'}</h2>
+            <h2 className="font-cinzel text-base font-semibold text-[#1C1917] dark:text-parchment">{showPast ? 'Past dates' : 'Upcoming dates'}</h2>
             <button onClick={() => setShowPast(v => !v)} className="text-sm underline text-amber-700 dark:text-gold">
               {showPast ? 'Show upcoming' : 'Show past'}
             </button>
@@ -203,7 +203,7 @@ export default function AdminHolidaysPage() {
       {preview && <HolidayWishesDialog open wishes={[preview]} onClose={() => setPreview(null)} />}
 
       {draft && (
-        <Dialog open manageFocus closeOnOverlayClick={false} onClose={() => setDraft(null)} title={draft.id ? 'Edit holiday' : 'Add holiday'}
+        <Dialog open manageFocus closeOnOverlayClick={false} onClose={() => setDraft(null)} title={draft.id ? 'Edit date' : 'Add holiday or special date'}
           actions={<>
             {draft.id && (
               <button disabled={busy} onClick={remove} className="mr-auto text-sm font-bold text-red-700 dark:text-red-400 disabled:opacity-50">
@@ -223,7 +223,7 @@ export default function AdminHolidaysPage() {
                   setDraft({ ...draft, holiday_date: v, affects_weekend: v ? defaultAffectsWeekend(v) : false })
                 }} />
             </label>
-            <label className="block font-bold">Holiday
+            <label className="block font-bold">Occasion
               <input value={draft.name} maxLength={60} placeholder="Deepavali" className="form-input mt-1"
                 onChange={e => setDraft({ ...draft, name: e.target.value })} />
             </label>
@@ -240,7 +240,7 @@ export default function AdminHolidaysPage() {
               ['send_push', 'Send a push notification that morning'],
               ['show_modal', 'Show a pop-up in the Hub that day'],
               ...(draft.holiday_date && adjoiningSaturday(draft.holiday_date)
-                ? [['affects_weekend', 'Holiday weekend: limit the club to 2 games']] : []),
+                ? [['affects_weekend', 'Holiday weekend: limit the club to 2 games. Untick if this is not a day off.']] : []),
             ] as ['send_push' | 'show_modal' | 'affects_weekend', string][]).map(([key, label]) => (
               <label key={key} className="flex items-center gap-2.5">
                 <input type="checkbox" checked={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.checked })} />
