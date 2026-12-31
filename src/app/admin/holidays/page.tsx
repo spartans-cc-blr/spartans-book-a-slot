@@ -8,7 +8,7 @@ import { Dialog } from '@/components/ui/Dialog'
 import { HolidayWishesDialog } from '@/components/holidays/HolidayWishesDialog'
 import { readJsonSafe } from '@/lib/readJsonSafe'
 import {
-  HOLIDAY_LOAD_TEXT, adjoiningSaturday, countHolidayGames, defaultAffectsWeekend,
+  HOLIDAY_LOAD_TEXT, adjoiningSaturday, countHolidayGames, countsTowardsHoliday, defaultAffectsWeekend,
   holidayLoad, holidayWeekendLabel, holidayWeekends, type HolidayLoad,
 } from '@/lib/holidayWeekends'
 
@@ -18,7 +18,7 @@ interface Holiday {
   push_claimed_at: string | null; push_sent_count: number | null
 }
 type Draft = Pick<Holiday, 'holiday_date' | 'name' | 'affects_weekend' | 'wish_title' | 'wish_message' | 'send_push' | 'show_modal'> & { id?: string }
-type Game = { game_date: string; status: string }
+type Game = { game_date: string; status: string; reserved_until: string | null }
 
 const EMPTY: Draft = { holiday_date: '', name: '', affects_weekend: false, wish_title: '', wish_message: '', send_push: true, show_modal: true }
 
@@ -138,14 +138,14 @@ export default function AdminHolidaysPage() {
           <ul className={`${card} divide-y divide-[#E2DACE] dark:divide-ink-5`}>
             {weekends.map(w => {
               const count = countHolidayGames(w, games)
-              const held = games.filter(g => g.status === 'soft_block' && w.days.includes(g.game_date)).length
+              const reserved = games.filter(g => g.status !== 'confirmed' && countsTowardsHoliday(g) && w.days.includes(g.game_date)).length
               const level = holidayLoad(count)
               return (
                 <li key={w.saturday} className="px-4 py-3 flex items-start justify-between gap-4">
                   <div>
                     <p className="text-sm font-bold text-[#1C1917] dark:text-parchment">{holidayWeekendLabel(w)}</p>
                     <p className={`text-xs ${muted}`}>
-                      {HOLIDAY_LOAD_TEXT[level]}{held > 0 && ` ${held} more slot${held > 1 ? 's' : ''} on hold.`}
+                      {HOLIDAY_LOAD_TEXT[level]}{reserved > 0 && ` Includes ${reserved} reserved.`}
                     </p>
                   </div>
                   <span className={`text-xs font-bold whitespace-nowrap border rounded-full px-2.5 py-1 ${LOAD_STYLE[level]}`}>

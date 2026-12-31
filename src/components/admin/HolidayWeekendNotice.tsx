@@ -6,7 +6,7 @@ import {
   type WeekendHoliday,
 } from '@/lib/holidayWeekends'
 
-type Data = { holidays: WeekendHoliday[]; games: { game_date: string; status: string }[] }
+type Data = { holidays: WeekendHoliday[]; games: { game_date: string; status: string; reserved_until: string | null }[] }
 
 // Tells the admin the chosen date sits in a holiday weekend, including for
 // reservations and soft blocks, which skip the rule checks. Advisory: if the

@@ -22,7 +22,7 @@ export async function GET() {
       .select('id, holiday_date, name, affects_weekend, wish_title, wish_message, send_push, show_modal, push_claimed_at, push_sent_count')
       .order('holiday_date').order('name'),
     // A week back, so a long weekend under way still counts its earlier games.
-    supabase.from('bookings').select('game_date, status')
+    supabase.from('bookings').select('game_date, status, reserved_until')
       .in('status', ['confirmed', 'soft_block']).gte('game_date', shiftDate(istDateString(), -7)),
   ])
   const error = holidays.error ?? games.error

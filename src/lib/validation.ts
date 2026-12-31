@@ -308,12 +308,12 @@ export function validateBooking(
     if (games >= HOLIDAY_WEEKEND_MAX_GAMES) {
       errors.push({
         rule: 'R9',
-        message: `${label} already has ${games} confirmed games. Maximum ${HOLIDAY_WEEKEND_MAX_GAMES} on a holiday weekend.`,
+        message: `${label} already has ${games} games booked or reserved. Maximum ${HOLIDAY_WEEKEND_MAX_GAMES} on a holiday weekend.`,
       })
     } else if (games === 1) {
       warnings.push({
         rule: 'R9',
-        message: `${label} already has 1 confirmed game. A second is a risk, as many players may be away.`,
+        message: `${label} already has 1 game booked or reserved. A second is a risk, as many players may be away.`,
       })
     }
   }
