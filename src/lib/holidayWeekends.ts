@@ -20,16 +20,16 @@ export interface HolidayWeekend {
 export const HOLIDAY_WEEKEND_MAX_GAMES = 2
 
 export type HolidayLoad = 'ok' | 'risk' | 'full' | 'over'
-export function holidayLoad(confirmedGames: number): HolidayLoad {
-  if (confirmedGames > HOLIDAY_WEEKEND_MAX_GAMES) return 'over'
-  if (confirmedGames === HOLIDAY_WEEKEND_MAX_GAMES) return 'full'
-  return confirmedGames === 1 ? 'risk' : 'ok'
+export function holidayLoad(games: number): HolidayLoad {
+  if (games > HOLIDAY_WEEKEND_MAX_GAMES) return 'over'
+  if (games === HOLIDAY_WEEKEND_MAX_GAMES) return 'full'
+  return games === 1 ? 'risk' : 'ok'
 }
 
 export const HOLIDAY_LOAD_TEXT: Record<HolidayLoad, string> = {
   ok:   'No games yet. One game is fine.',
-  risk: '1 game booked. A second is a risk, as many players may be away.',
-  full: '2 games booked. Do not offer any more slots.',
+  risk: '1 game booked or reserved. A second is a risk, as many players may be away.',
+  full: '2 games booked or reserved. Do not offer any more slots.',
   over: 'More games than a holiday weekend should have. Watch availability closely.',
 }
 
@@ -80,12 +80,18 @@ export function findHolidayWeekend(date: string, holidays: WeekendHoliday[]): Ho
   return holidayWeekends(holidays).find(w => w.days.includes(date)) ?? null
 }
 
-// Every confirmed game in the stretch counts, holiday itself included.
+// Every confirmed game in the stretch counts, holiday itself included, and so
+// does a slot reserved for an organiser: it is a promised game. Plain soft
+// blocks (club events and other internal holds) have no expiry and don't count.
+export function countsTowardsHoliday(b: { status: string; reserved_until?: string | null }): boolean {
+  return b.status === 'confirmed' || (b.status === 'soft_block' && !!b.reserved_until)
+}
+
 export function countHolidayGames(
   weekend: HolidayWeekend,
-  bookings: { game_date: string; status: string }[]
+  bookings: { game_date: string; status: string; reserved_until?: string | null }[]
 ): number {
-  return bookings.filter(b => b.status === 'confirmed' && weekend.days.includes(b.game_date)).length
+  return bookings.filter(b => countsTowardsHoliday(b) && weekend.days.includes(b.game_date)).length
 }
 
 function shortDay(date: string): string {

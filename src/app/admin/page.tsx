@@ -2,11 +2,12 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { createServiceClient } from '@/lib/supabase'
 import Link from 'next/link'
-import { format, addDays } from 'date-fns'
 import type { Booking } from '@/types'
 import { ScheduleGrid } from '@/components/schedule/ScheduleGrid'
 import { DashboardBookingsTabs, type DashboardBookingRow } from '@/components/admin/DashboardBookingsTabs'
 import { istToday, isCompletedMatch, getSyncedBookingIds } from '@/lib/matchCompletion'
+import { getWeekendHolidays } from '@/lib/holidayCalendar'
+import { HOLIDAY_WEEKEND_MAX_GAMES, countHolidayGames, holidayWeekendLabel, holidayWeekends, shiftDate } from '@/lib/holidayWeekends'
 
 export const revalidate = 0  // Always fresh for admin
 
@@ -66,13 +67,23 @@ export default async function AdminDashboard({
   // was played — the old `.limit(100)` fetch here silently capped both the
   // list and the "(100)" tab count once history grew past 100 bookings.
 
-  // This weekend games count
-  const day = new Date().getDay()
-  const sat = format(addDays(new Date(), day === 6 ? 0 : (6 - day)), 'yyyy-MM-dd')
-  const sun = format(addDays(new Date(), day === 0 ? 0 : (7 - day)), 'yyyy-MM-dd')
-  const weekendGames = (bookings ?? []).filter(
-    b => (b.game_date === sat || b.game_date === sun) && b.status === 'confirmed'
-  )
+  // This weekend's games, or the coming weekend's on a weekday. Fetched on its
+  // own so games already played this weekend still count. A holiday weekend
+  // holds 2 games, reservations and the holiday itself included (R9).
+  const day = new Date(`${today}T00:00:00Z`).getUTCDay()
+  const sat = shiftDate(today, day === 0 ? -1 : 6 - day)
+  const holidayWeekend = holidayWeekends(await getWeekendHolidays(supabase)).find(w => w.saturday === sat)
+  const weekendDays = holidayWeekend?.days ?? [sat, shiftDate(sat, 1)]
+  const { data: weekendRows } = await supabase
+    .from('bookings')
+    .select('game_date, status, reserved_until')
+    .in('game_date', weekendDays)
+    .neq('status', 'cancelled')
+  const weekendCap = holidayWeekend ? HOLIDAY_WEEKEND_MAX_GAMES : 3
+  const weekendCount = holidayWeekend
+    ? countHolidayGames(holidayWeekend, weekendRows ?? [])
+    : (weekendRows ?? []).filter(b => b.status === 'confirmed').length
+  const weekendLeft = Math.max(0, weekendCap - weekendCount)
   const softBlocks = (bookings ?? []).filter(b => b.status === 'soft_block')
 
   return (
@@ -85,9 +96,9 @@ export default async function AdminDashboard({
       </div>
 
       {/* Alert if weekend near capacity */}
-      {weekendGames.length >= 2 && (
+      {weekendLeft <= 1 && (
         <div className="bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-900 border-l-4 border-l-crimson px-4 py-3 rounded mb-5 flex items-center gap-3 font-rajdhani text-sm text-red-700 dark:text-red-300">
-          ⚠️ <span><strong>This weekend</strong> has {weekendGames.length} of 3 game slots filled.{weekendGames.length === 3 ? ' Weekend is full.' : ' 1 slot remaining.'}</span>
+          ⚠️ <span><strong>{holidayWeekend ? holidayWeekendLabel(holidayWeekend) : 'This weekend'}</strong> has {weekendCount} of {weekendCap} game slots filled.{weekendLeft === 0 ? ' Weekend is full.' : holidayWeekend ? ' A second game is a risk, as many players may be away.' : ' 1 slot remaining.'}</span>
         </div>
       )}
 
@@ -100,10 +111,10 @@ export default async function AdminDashboard({
       {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
         {[
-          { label: 'This Weekend',  value: `${weekendGames.length}/3`, sub: 'Games booked',     alert: weekendGames.length === 3 },
+          { label: 'This Weekend',  value: `${weekendCount}/${weekendCap}`, sub: holidayWeekend ? 'Booked or reserved' : 'Games booked', alert: weekendLeft === 0 },
           { label: 'Upcoming',      value: (bookings ?? []).filter(b=>b.status==='confirmed').length, sub: 'Confirmed games', alert: false },
           { label: 'Soft Blocks',   value: softBlocks.length, sub: 'Active reservations',       alert: false },
-          { label: 'Open Slots',    value: 3 - weekendGames.length, sub: 'This weekend',         alert: false },
+          { label: 'Open Slots',    value: weekendLeft, sub: 'This weekend',         alert: false },
         ].map(card => (
           <div key={card.label} className={`bg-white dark:bg-ink-3 border rounded p-4 border-t-2 ${card.alert ? 'border-t-crimson border-[#D4C9B0] dark:border-ink-5' : 'border-t-gold-dim border-[#D4C9B0] dark:border-ink-5'}`}>
             <p className="font-rajdhani text-[10px] font-bold tracking-[2px] uppercase text-[#78716C] dark:text-zinc-600 mb-1">{card.label}</p>

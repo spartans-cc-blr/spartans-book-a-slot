@@ -26,14 +26,14 @@ The form defaults the switch on for Fri–Mon and off for Tue–Thu. In the 2027
 
 ## 3. Rule R9
 
-| Confirmed games already in the stretch | Result for the next one |
+| Games already in the stretch | Result for the next one |
 |---|---|
 | 0 | Allowed |
 | 1 | Warning: a second is a risk |
 | 2+ | Error, overridable with a logged reason like R1 |
 
 - Games on the holiday Friday or Monday count too. Every game counts, so a one-day cup's games each count.
-- Like R1, only **confirmed** games count. Holds are shown beside the count on `/admin/holidays`.
+- **Organiser reservations count too** (`soft_block` with `reserved_until` set), unlike R1, since each is a promised game. A reservation stops counting when it is released or expires. Plain soft blocks and knockout holds don't count.
 - A separate rule rather than a lower R1 limit: the override log shows which limit was bypassed, and R1 has no "risky" level.
 - **Past dates skip R9** (match backfills). Editing a game already confirmed on that date gets a warning instead of an error, since it adds nothing (`/api/validate`).
 - T10/T25 skip it with the rest of the rules. A linked knockout hold is refused on a full holiday weekend, as with R1.
@@ -43,6 +43,7 @@ The form defaults the switch on for Fri–Mon and off for Tue–Thu. In the 2027
 |---|---|
 | New / edit booking | R9 chip. `RuleCheckStrip` now prints warning text too, which was hover-only |
 | New booking, reservation, soft block | `HolidayWeekendNotice` with the weekend and its game count |
+| Admin Matches cards | "This Weekend" and "Open Slots" count out of 2, with the holiday weekend named in the alert |
 | Admin calendar | Banner with the weekend's name (admin payload only) |
 | Public `/schedule` | The weekend is full at 2 games, so organisers can't enquire about a third. The holiday isn't named |
 | Organiser suggestions and self-service | Both drop anything with a warning, so only the **first** game of a holiday weekend is ever offered. A second needs the admin |

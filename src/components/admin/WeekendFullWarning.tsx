@@ -45,7 +45,7 @@ export function WeekendFullWarning({ date, kind }: { date: string; kind: Kind })
   if (!full || full.saturday !== saturday) return null
   return (
     <div role="status" className="bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-rajdhani text-sm px-4 py-3 rounded">
-      <p className="font-bold">⚠ This weekend already has {full.games} confirmed games</p>
+      <p className="font-bold">⚠ This weekend already has {full.games} {full.rule === 'R9' ? 'games booked or reserved' : 'confirmed games'}</p>
       <p>{MESSAGE[kind](full.rule)}</p>
     </div>
   )

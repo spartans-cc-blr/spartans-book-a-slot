@@ -26,14 +26,16 @@ describe('holidayWeekends', () => {
     expect(findHolidayWeekend('2027-10-02', all)).toBeNull()
   })
 
-  it('counts confirmed games only, holiday included', () => {
+  it('counts confirmed games and organiser reservations, holiday included', () => {
     const w = holidayWeekends([h('2027-03-26')])[0]
     expect(countHolidayGames(w, [
       { game_date: '2027-03-26', status: 'confirmed' },
       { game_date: '2027-03-27', status: 'soft_block' },
       { game_date: '2027-03-28', status: 'confirmed' },
+      { game_date: '2027-03-28', status: 'soft_block', reserved_until: '2027-03-01T00:00:00Z' },
+      { game_date: '2027-03-28', status: 'soft_block', reserved_until: null },
       { game_date: '2027-04-03', status: 'confirmed' },
-    ])).toBe(2)
+    ])).toBe(3)
   })
 
   it('defaults on for Friday to Monday', () => {
