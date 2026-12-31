@@ -25,6 +25,15 @@ export function isCompletedMatch(
   return isPastMatch(b.game_date, b.slot_time, b.format ?? '', today)
 }
 
+// A one-day tournament (tournaments.is_one_day) is over once its day is: no
+// league-to-knockout wait, nothing left to schedule. Returns its completion
+// date (the last game's), or null while a game is today or later — a final
+// can still be added on the day itself.
+export function oneDayCompletedAt(gameDates: string[], today: string): string | null {
+  const last = [...gameDates].sort().pop()
+  return last && last < today ? last : null
+}
+
 // Booking ids (from `ids`) whose scorecard has synced. Only bookings dated
 // today can change answer because of this, so callers pass just those.
 export async function getSyncedBookingIds(supabase: SupabaseClient, ids: string[]): Promise<Set<string>> {

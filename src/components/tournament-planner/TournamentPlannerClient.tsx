@@ -41,7 +41,10 @@ interface Booking {
     // a tournament with zero confirmed games yet (see resolveActiveFormats
     // in src/lib/slotTargets.ts and the local activeFormats calc below).
     intended_formats: string[] | null
-    // Admin-set, never automatic — see assessPace() and features/tournament-planner.md §12.
+    // Every game on one day: no pace/knockout prompts, and page.tsx fills
+    // completed_at once that day has passed.
+    is_one_day: boolean
+    // Otherwise admin-set, never automatic — see assessPace() and features/tournament-planner.md §12.
     completed_at: string | null
     // Admin said "still in the running, waiting on the next stage" on this date.
     awaiting_next_stage_since: string | null
@@ -232,7 +235,8 @@ function paceSignal(
 // One assessment per tournament, shared by the "Needs attention" panel, the
 // captain cards, the block header pill and the By Tournament sort so they can
 // never disagree. Nothing here ever completes a tournament — that is an
-// explicit admin action (tournaments.completed_at). Knockouts are excluded
+// explicit admin action (tournaments.completed_at), except a one-day cup,
+// which closes once its day has passed and never needs attention. Knockouts are excluded
 // from the league-game count, since their shape (qualifiers, quarters,
 // semis, a direct final) varies per tournament.
 //
@@ -282,7 +286,7 @@ function assessPace(tournament: TournamentInfo, games: Booking[], today: string,
     && lastGame.game_date <= tournament.awaiting_next_stage_since
 
   let kind: AttentionKind = null
-  if (!tournament.completed_at) {
+  if (!tournament.completed_at && !tournament.is_one_day) {
     if (isAdmin && !hasUpcoming && awaiting) kind = 'awaiting_next'
     else if (isAdmin && !hasUpcoming && koPlayed && koWon) kind = 'knockout_won'
     else if (isAdmin && !hasUpcoming && koPlayed && koLost) kind = 'knockout_lost'
@@ -298,6 +302,7 @@ function assessPace(tournament: TournamentInfo, games: Booking[], today: string,
   const BLUE  = { bg: 'bg-blue-50 dark:bg-blue-950/40', txt: 'text-blue-700 dark:text-blue-400' }
   const STONE = { bg: 'bg-stone-100 dark:bg-ink-4', txt: 'text-stone-600 dark:text-zinc-400' }
   const pill = tournament.completed_at ? { label: 'Completed', bg: 'bg-emerald-50 dark:bg-emerald-950/40', txt: 'text-emerald-700 dark:text-emerald-400' }
+    : tournament.is_one_day ? { label: 'One-day cup', ...BLUE }
     : kind === 'awaiting_next' ? { label: 'Awaiting next stage', ...BLUE }
     : kind === 'knockout_won' ? { label: 'Won knockout', bg: 'bg-emerald-50 dark:bg-emerald-950/40', txt: 'text-emerald-700 dark:text-emerald-400' }
     : kind === 'knockout_lost' ? { label: 'Lost knockout', bg: 'bg-rose-50 dark:bg-rose-950/40', txt: 'text-rose-700 dark:text-rose-400' }
@@ -922,7 +927,8 @@ function TournamentBlock({
                   </span>
                 )}
                 <span className={`font-rajdhani text-[10px] px-2 py-0.5 rounded-full ${pace.bg} ${pace.txt}`}>{pace.label}</span>
-                {isAdmin && onSetCompleted && (
+                {/* A finished one-day cup closes itself, so Reopen would do nothing. */}
+                {isAdmin && onSetCompleted && !(tournament.is_one_day && tournament.completed_at) && (
                   <button type="button" disabled={busy}
                     onClick={e => { e.stopPropagation(); onSetCompleted(tournament.id, !tournament.completed_at) }}
                     className="font-rajdhani text-[10px] font-bold px-2 py-0.5 rounded-full border border-parchment-3 dark:border-ink-5 text-stone-600 dark:text-zinc-400 hover:border-gold-dim disabled:opacity-50">
@@ -1427,7 +1433,7 @@ export function TournamentPlannerClient({
     setBusyId(null)
   }
 
-  // Admin-only. Completion is always a deliberate call, never inferred.
+  // Admin-only. Completion is a deliberate call, never inferred (one-day cups aside).
   async function setCompleted(id: string, done: boolean) {
     const name = tournamentMap.get(id)?.tournament.name ?? 'this tournament'
     const msg = done ? `Mark "${name}" as completed? It will leave Needs Attention.` : `Reopen "${name}"?`
@@ -1477,7 +1483,7 @@ export function TournamentPlannerClient({
     Array.from(tournamentMap.values())
       .map(({ tournament, games }) => {
         const playedGames = games.filter(g => g.played)
-        // Completed only ever by an explicit admin flag.
+        // Set by the admin, or by page.tsx for a one-day cup whose day has passed.
         const tab: TournamentTab = tournament.completed_at ? 'completed' : playedGames.length === 0 ? 'upcoming' : 'ongoing'
         const assessment = assessPace(tournament, games, today, viewerRole.isAdmin)
         const needsAttention = tab !== 'completed' && assessment.rank < FINE_RANK
