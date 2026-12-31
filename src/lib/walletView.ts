@@ -108,6 +108,32 @@ export function walletTotals(rows: WalletTxLike[]): WalletTotals {
   return t
 }
 
+export type PeriodBalance = { opening: number; closing: number; current: number }
+
+/**
+ * One player's balance either side of a period, worked back from the live
+ * balance so opening + credits − debits always equals closing. `ledger` must
+ * be the player's whole ledger. With no range, opening is the balance from
+ * before the ledger began ("Brought forward") and closing is the live one.
+ */
+export function periodBalance(
+  ledger: (WalletTxLike & { created_at: string })[],
+  current: number,
+  range?: { from: string; to: string },
+): PeriodBalance {
+  const net = (rows: WalletTxLike[]) => {
+    const t = walletTotals(rows)
+    return t.credits - t.debits
+  }
+  if (!range) return { opening: current - net(ledger), closing: current, current }
+  const at = (iso: string) => new Date(iso).getTime()
+  return {
+    opening: current - net(ledger.filter(t => at(t.created_at) >= at(range.from))),
+    closing: current - net(ledger.filter(t => at(t.created_at) >= at(range.to))),
+    current,
+  }
+}
+
 /** Groups newest-first rows by IST month, keeping their order. */
 export function groupByMonth<T extends { created_at: string }>(rows: T[]): { month: string; rows: T[] }[] {
   const groups: { month: string; rows: T[] }[] = []

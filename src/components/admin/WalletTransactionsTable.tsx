@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   WALLET_KINDS, WALLET_KIND_LABELS, formatWalletDate, matchLine, monthLabel, monthsBetween,
-  rupees, signedRupees, walletDetail, walletKind, type WalletTotals,
+  rupees, signedRupees, walletDetail, walletKind, type PeriodBalance, type WalletTotals,
 } from '@/lib/walletView'
 import { WalletTypeTabs, type WalletTab } from '@/components/wallet/WalletTypeTabs'
 
@@ -33,6 +33,7 @@ type Result = {
   month: string | null
   first_month: string | null
   last_month: string | null
+  balance: PeriodBalance | null
   period_totals: WalletTotals
   view_totals: WalletTotals
 }
@@ -41,6 +42,9 @@ const CREDIT = 'text-emerald-700 dark:text-emerald-400'
 const DEBIT = 'text-red-700 dark:text-red-400'
 const MUTED = 'text-[#78716C] dark:text-zinc-500'
 const PANEL = 'bg-white dark:bg-ink-3 border border-[#D4C9B0] dark:border-ink-5 rounded'
+
+const balanceText = (n: number) => `${n < 0 ? '−' : ''}${rupees(n)}`
+const balanceTone = (n: number) => (n < 0 ? DEBIT : CREDIT)
 
 function Details({ row }: { row: Row }) {
   const text = [matchLine(row.opponent_name, row.game_date), walletDetail(row)].filter(Boolean).join(' · ')
@@ -145,11 +149,29 @@ export function WalletTransactionsTable({ players, refreshKey, onSelectPlayer }:
       {result && period && view && (
         <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={loading}>
           {/* Month + player totals; they stay put while tab and kind change. */}
+          {result.balance ? (
+            // One player: opening + credits − debits = balance.
+            <div className="grid grid-cols-2 gap-2.5 mb-3 xl:grid-cols-4">
+              <Tile label={result.month ? `Balance at start of ${monthLabel(result.month)}` : 'Brought forward'}
+                value={balanceText(result.balance.opening)} tone={balanceTone(result.balance.opening)}
+                note={result.month ? '' : 'Balance before the Hub ledger began'} />
+              <Tile label="+ Credits" value={rupees(period.credits)} tone={CREDIT} note={`${rupees(period.payments)} paid in`} />
+              <Tile label="− Debits" value={rupees(period.debits)} tone={DEBIT} note="Fees, transfers and other debits" />
+              {result.month && result.month !== result.last_month ? (
+                <Tile label={`= Balance at end of ${monthLabel(result.month)}`} value={balanceText(result.balance.closing)}
+                  tone={balanceTone(result.balance.closing)} note={`Current balance ${balanceText(result.balance.current)}`} />
+              ) : (
+                <Tile label="= Current balance" value={balanceText(result.balance.current)}
+                  tone={balanceTone(result.balance.current)} note={result.balance.current < 0 ? 'Owed by the player' : ''} />
+              )}
+            </div>
+          ) : (
           <div className="grid gap-2.5 mb-3 sm:grid-cols-3">
             <Tile label="Payments received" value={signedRupees(period.payments)} tone={CREDIT} note="Top-ups and dues cleared" />
             <Tile label="Other credits" value={signedRupees(period.credits - period.payments)} tone={CREDIT} note="Refunds, transfers, adjustments" />
             <Tile label="Debits" value={signedRupees(-period.debits)} tone={DEBIT} note="Fees, transfers and other debits" />
           </div>
+          )}
 
           {rows.length === 0 ? (
             <p className={`${PANEL} px-4 py-8 text-center font-rajdhani text-sm ${MUTED}`}>No transactions match these filters.</p>
