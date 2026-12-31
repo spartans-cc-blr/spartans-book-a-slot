@@ -48,6 +48,12 @@ Accrued Cash Wallet and raises Membership Fee by the same amount. The two
 lines together are the cash players paid in, which is what the sheet's two
 receipt categories added up to.
 
+**Bank Interest (income) and Bank Charges (expense)**, added December 2026, are
+manual lines with no opening figures, so they show ₹0 until an entry is made.
+They are for interest and charges on the club's own money, after the admin's
+personal money has left the shared account. Both flow into Total Balance and
+the club fund. The legacy sheet does not have these two lines.
+
 **Organiser payments.** The admin pays the organiser when applying a match
 fee, so `POST /api/fees/apply` records the full match fee
 (`match_fee_override ?? tournaments.match_fee`) in `organiser_payments`, and

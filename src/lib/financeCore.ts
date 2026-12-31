@@ -31,6 +31,7 @@ export const FINANCE_LINES: FinanceLine[] = [
   { key: 'accrued_cash_wallet',         label: 'Total Accrued Cash Wallet',     side: 'income',  source: 'derived' },
   { key: 'pending_dues',                label: 'Pending Dues in Cash Wallet',   side: 'income',  source: 'live' },
   { key: 'membership_fee',              label: 'Membership Fee',                side: 'income',  source: 'derived' },
+  { key: 'bank_interest',               label: 'Bank Interest',                 side: 'income',  source: 'manual' },
   { key: 'scheduled_match_fees_unpaid', label: 'Scheduled Match Fees - UnPaid', side: 'expense', source: 'manual' },
   { key: 'match_fees_paid',             label: 'Match Fees Paid',               side: 'expense', source: 'derived' },
   { key: 'match_fee_advances_paid',     label: 'Match Fees Advances Paid',      side: 'expense', source: 'manual' },
@@ -39,6 +40,7 @@ export const FINANCE_LINES: FinanceLine[] = [
   { key: 'rewards_recognition',         label: 'Rewards & Recognition',         side: 'expense', source: 'manual' },
   { key: 'health_fitness',              label: 'Health & Fitness',              side: 'expense', source: 'manual' },
   { key: 'team_kit',                    label: 'Team Kit',                      side: 'expense', source: 'manual' },
+  { key: 'bank_charges',                label: 'Bank Charges',                  side: 'expense', source: 'manual' },
 ]
 
 export const FINANCE_LINE_KEYS = FINANCE_LINES.map(l => l.key)
