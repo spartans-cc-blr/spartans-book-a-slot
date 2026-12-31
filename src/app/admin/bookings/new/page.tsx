@@ -8,6 +8,7 @@ import { StageTypeToggle } from '@/components/admin/StageTypeToggle'
 import { PracticeToggle } from '@/components/admin/PracticeToggle'
 import { RuleCheckStrip, ruleChecksAllPassed } from '@/components/admin/RuleCheckStrip'
 import { opponentFromMatchSlug } from '@/lib/cricheroesMatchUrl'
+import { HolidayWeekendNotice } from '@/components/admin/HolidayWeekendNotice'
 import { WeekendFullWarning } from '@/components/admin/WeekendFullWarning'
 import BookingCaptainSelect from '@/components/admin/BookingCaptainSelect'
 import { captainRequestFields } from '@/lib/bookingCaptainShared'
@@ -35,6 +36,7 @@ const RULES: { rule: string; label: string }[] = [
   { rule: 'R6', label: '12:30 game runs till evening' },
   { rule: 'R7', label: 'Knockout day priority' },
   { rule: 'R8', label: 'Captain unavailable for this slot' },
+  { rule: 'R9', label: 'Holiday weekend (max 2 games)' },
 ]
 
 function NewBookingForm() {
@@ -635,6 +637,7 @@ function NewBookingForm() {
             </div>
           )}
 
+          <HolidayWeekendNotice date={gameDate} />
           {mode === 'reserved' && <WeekendFullWarning date={gameDate} kind="reserve" />}
 
           {submitError && (

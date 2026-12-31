@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { createServiceClient } from '@/lib/supabase'
 import { validateBooking } from '@/lib/validation'
+import { getWeekendHolidaysFor } from '@/lib/holidayCalendar'
 import type { CreateSoftBlockRequest, CreateBookingRequest } from '@/types'
 import { KNOCKOUT_HOLD_REASON } from '@/types'
 import { GAME_DATE_REGEX } from '@/lib/schemas'
@@ -97,7 +98,8 @@ export async function POST(req: NextRequest) {
       tournament.captain_id ?? null,
       new Set(),
       [],
-      !!(tournament as any).is_one_day
+      !!(tournament as any).is_one_day,
+      await getWeekendHolidaysFor(supabase, game_date)
     )
 
     if (!result.valid) {

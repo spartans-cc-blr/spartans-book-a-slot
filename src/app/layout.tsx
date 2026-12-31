@@ -7,6 +7,7 @@ import { AppBadge } from '@/components/ui/AppBadge'
 import { ModalFeedProvider } from '@/components/ui/ModalFeedProvider'
 import { GlobalMilestoneModal } from '@/components/ui/GlobalMilestoneModal'
 import { GlobalBirthdayModal } from '@/components/ui/GlobalBirthdayModal'
+import { GlobalHolidayModal } from '@/components/ui/GlobalHolidayModal'
 import { GlobalFeeReminderModal } from '@/components/ui/GlobalFeeReminderModal'
 import { InstallPrompt } from '@/components/ui/InstallPrompt'
 import { ThemeProvider, themeInitScript } from '@/components/ui/ThemeProvider'
@@ -69,6 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <ModalFeedProvider>
                 <GlobalBirthdayModal />
                 <GlobalMilestoneModal />
+                <GlobalHolidayModal />
                 <GlobalFeeReminderModal />
                 <AppBadge />
               </ModalFeedProvider>

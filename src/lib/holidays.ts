@@ -24,6 +24,20 @@ export const KARNATAKA_WEEKDAY_HOLIDAYS: Record<string, string> = {
   '2026-09-14': 'Ganesh Chaturthi',
   '2026-10-02': 'Gandhi Jayanti',
   '2026-12-25': 'Christmas',
+  // 2027: notification DPAR 12 HHL 2026, dates as reported by several sites.
+  // Also seeded into the holidays table (migration 095, features/holidays.md).
+  '2027-01-15': 'Makara Sankranti',
+  '2027-01-26': 'Republic Day',
+  '2027-03-10': 'Ramzan (Eid-ul-Fitr)',
+  '2027-03-26': 'Good Friday',
+  '2027-04-07': 'Ugadi',
+  '2027-04-14': 'Dr. B.R. Ambedkar Jayanti',
+  '2027-05-17': 'Bakrid',
+  '2027-09-29': 'Mahalaya Amavasya',
+  '2027-10-15': 'Valmiki Jayanti',
+  '2027-10-28': 'Naraka Chaturdashi',
+  '2027-11-01': 'Kannada Rajyotsava',
+  '2027-11-16': 'Kanakadasa Jayanti',
 }
 
 export function isWeekdayHoliday(gameDate: string): boolean {

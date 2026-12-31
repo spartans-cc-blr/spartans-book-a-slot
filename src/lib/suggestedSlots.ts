@@ -52,6 +52,7 @@
 import { parseISO } from 'date-fns'
 import { createServiceClient } from '@/lib/supabase'
 import { validateBooking, getYearMonth } from '@/lib/validation'
+import { getWeekendHolidays } from '@/lib/holidayCalendar'
 import { ALL_SLOTS, distributeSlotTargets, resolveActiveFormats } from '@/lib/slotTargets'
 import type { SlotKey } from '@/lib/slotTargets'
 import type { CreateBookingRequest, GameFormat, SlotTime } from '@/types'
@@ -345,6 +346,8 @@ export async function getSuggestedOpenDates(
   // "the single least-used slot" and keeps handing out that same slot_time
   // for all suggestions, which defeats the point of spreading league games
   // across every available slot at least once.
+  // R9: a holiday weekend with a game already is never suggested.
+  const holidays = await getWeekendHolidays(supabase)
   const working = [...existing]
   const suggestions: Candidate[] = []
   let remaining = [...candidates]
@@ -370,7 +373,7 @@ export async function getSuggestedOpenDates(
       // clashes that would be real if the organiser books everything
       // suggested. R3 from this check is ignored and re-checked below
       // against real bookings only — see the file-header comment.
-      const result = validateBooking(body, working, captainName, tournamentName, thisTournamentCaptainId)
+      const result = validateBooking(body, working, captainName, tournamentName, thisTournamentCaptainId, new Set(), [], false, holidays)
       const blockingErrors = result.errors.filter(e => e.rule !== 'R3')
       if (blockingErrors.length > 0 || result.warnings.length > 0) return false
 
@@ -545,6 +548,8 @@ export async function getSuggestedSlotDates(tournamentId: string): Promise<Sugge
     : { data: [] as { game_date: string; slot_time: string; response: string }[] }
   const captainFutureAvailability = captainFutureRows ?? []
 
+  // R9: a holiday weekend with a game already is never suggested.
+  const holidays = await getWeekendHolidays(supabase)
   const working = [...existing]
   const buckets: SuggestedSlotBucket[] = []
 
@@ -571,7 +576,7 @@ export async function getSuggestedSlotDates(tournamentId: string): Promise<Sugge
       }
       const result = validateBooking(
         candidate, working, captainName, tournamentName, thisTournamentCaptainId,
-        new Set(), captainFutureAvailability
+        new Set(), captainFutureAvailability, false, holidays
       )
       if (result.valid && result.warnings.length === 0) {
         found = dateStr
@@ -677,6 +682,7 @@ export async function findNextSlotDate(
         .lte('game_date', toISODate(horizonEnd))
     : { data: [] as { game_date: string; slot_time: string; response: string }[] }
   const captainFutureAvailability = captainFutureRows ?? []
+  const holidays = await getWeekendHolidays(supabase)
 
   for (let d = new Date(firstSat); d <= horizonEnd; d = addDays(d, 1)) {
     const dow = d.getDay()
@@ -691,7 +697,7 @@ export async function findNextSlotDate(
     }
     const result = validateBooking(
       candidate, existing, captainName, tournament.name, tournament.captain_id ?? null,
-      new Set(), captainFutureAvailability
+      new Set(), captainFutureAvailability, false, holidays
     )
     if (result.valid && result.warnings.length === 0) {
       return { ok: true, game_date: dateStr }

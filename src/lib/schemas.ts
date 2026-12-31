@@ -259,7 +259,7 @@ export const bookingRuleOverrideSchema = z.object({
   // blocking, so it never actually reaches the override flow — but kept in
   // this enum so ValidationError['rule'] and this schema stay in sync,
   // matching how R7 was added here alongside its own addition.
-  rule: z.enum(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8']),
+  rule: z.enum(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9']),
   reason: z
     .string()
     .min(3, 'Override reason must be at least 3 characters')
@@ -272,7 +272,7 @@ export const bookingRuleOverrideSchema = z.object({
   message: z.string().max(500).trim().optional(),
 })
 
-export const bookingRuleOverridesSchema = z.array(bookingRuleOverrideSchema).max(6).optional()
+export const bookingRuleOverridesSchema = z.array(bookingRuleOverrideSchema).max(9).optional()
 
 // ── CAPTAIN UNAVAILABLE DATES (POST /api/player/future-availability) ───────
 // Slot-level "I already know I can't lead a game" marker for dates that
@@ -545,3 +545,22 @@ export const financeOpeningSchema = z.object({
 
 // ── DUES REMINDERS (/api/admin/dues) — see features/dues-reminders.md ──
 export const duesWhatsappSchema = z.object({ player_id: z.string().uuid() }).strict()
+
+// ── HOLIDAYS (/api/admin/holidays) — see features/holidays.md ──
+const holidayFields = {
+  holiday_date: z.string().regex(GAME_DATE_REGEX, 'Date must be YYYY-MM-DD')
+    // Rejects impossible dates such as 2027-02-30, which JS would roll over.
+    .refine(v => {
+      const d = new Date(`${v}T00:00:00Z`)
+      return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v
+    }, 'Not a real date'),
+  name: z.string().trim().min(2, 'Name: at least 2 characters').max(60, 'Name: at most 60 characters'),
+  affects_weekend: z.boolean(),
+  wish_title: z.string().trim().min(2, 'Title: at least 2 characters').max(60, 'Title: at most 60 characters'),
+  wish_message: z.string().trim().min(2, 'Message: at least 2 characters').max(240, 'Message: at most 240 characters'),
+  send_push: z.boolean(),
+  show_modal: z.boolean(),
+}
+export const holidayCreateSchema = z.object(holidayFields).strict()
+export const holidayUpdateSchema = z.object(holidayFields).partial().strict()
+  .refine(v => Object.keys(v).length > 0, 'Nothing to change')

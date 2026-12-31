@@ -16,7 +16,7 @@ per **player** (all devices), unlike the push subscription itself, which is per 
 | Wallet and fees | **Locked on** | none stored |
 | Availability reminders | No | `nudge_day_sun/mon/tue`, `nudge_deadline` (Wed last call), `nudge_habitual`, `nudge_new_slot`, `nudge_tournament`, `nudge_gap`, `nudge_leader`, `nudge_rematch`, `nudge_rematch_ready`, `nudge_comeback` |
 | New matches booked | No | `newmatch` (master) + `newmatch_t:<tournament id>` per tournament |
-| Club news | No | `news_birthday`, `news_welcome`, `news_season_runs/wickets/dismissals`, `news_match_century/half_century/five_wickets/three_wickets/five_dismissals` |
+| Club news | No | `news_birthday`, `news_holiday` (push and pop-up, see `holidays.md`), `news_welcome`, `news_season_runs/wickets/dismissals`, `news_match_century/half_century/five_wickets/three_wickets/five_dismissals` |
 
 GC/admin operational alerts (fees pending, reservation expiry, record breaks, cron health,
 organiser reserves) are not configurable.

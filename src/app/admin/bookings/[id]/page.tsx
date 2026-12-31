@@ -148,6 +148,7 @@ const RULES = [
   { rule: 'R6', label: '12:30 overlap' },
   { rule: 'R7', label: 'Knockout day priority' },
   { rule: 'R8', label: 'Captain unavailable for this slot' },
+  { rule: 'R9', label: 'Holiday weekend (max 2 games)' },
 ]
 
 function defaultMatchTime(slot: SlotTime): string {
