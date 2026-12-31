@@ -15,7 +15,7 @@ export const PREF_GROUPS: { id: PrefGroupId; title: string; blurb: string; locke
   { id: 'squad', title: 'Squad announcements', blurb: 'Pinged when you are picked in an announced squad.', locked: true },
   { id: 'reminders', title: 'Availability reminders', blurb: 'Sun–Wed nudges to mark Y/O/E/L before the Thursday lock.' },
   { id: 'newmatch', title: 'New matches booked', blurb: 'A push when a new match is booked in a tournament you follow.' },
-  { id: 'news', title: 'Club news', blurb: 'Birthdays, milestones and match highlights.' },
+  { id: 'news', title: 'Club news', blurb: 'Birthdays, festivals, milestones and match highlights.' },
   { id: 'wallet', title: 'Wallet and fees', blurb: 'Top-ups, match fees, corrections, sponsorships and membership fee.', locked: true },
 ]
 
@@ -41,6 +41,7 @@ export const PREF_DEFS: PrefDef[] = [
   { key: 'newmatch', group: 'newmatch', label: 'New match alerts', hint: 'Master switch. Pick tournaments below.' },
   // Club news.
   { key: 'news_birthday', group: 'news', label: 'Birthday wishes pop-up' },
+  { key: 'news_holiday', group: 'news', label: 'Festival and holiday wishes', hint: 'Push and pop-up on the day' },
   { key: 'news_welcome', group: 'news', label: 'New player welcome', hint: 'Push when someone joins the club' },
   { key: 'news_season_runs', group: 'news', label: 'Season milestone: runs' },
   { key: 'news_season_wickets', group: 'news', label: 'Season milestone: wickets' },

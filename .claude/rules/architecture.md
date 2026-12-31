@@ -114,6 +114,7 @@ Spartans Hub is a unified Club Operations Platform replacing three disconnected 
 | `/admin/scorecard-backfill` | One-time catch-up UI — fetches scorecards directly from CricHeroes for past matches never uploaded; see `features/post-match-scorecard.md` |
 | `/admin/player-reconciliation` | Resolves analytics-DB scorecard `player_name` strings to Hub `players.id` — suggestions, confirm/ignore, "Run Reconciliation Pass"; see `features/player-identity-resolution.md` |
 | `/admin/records` | Admin-only inbox of club records broken by a newly synced scorecard — share to the club WhatsApp group or ignore; see `features/record-breaking.md` |
+| `/admin/holidays` | Holiday calendar: club wishes (push, pop-up) and holiday weekends for R9; see `features/holidays.md` |
 | `/admin/finance` | Club balance sheet (opening figures from the legacy sheet up to 2026, Hub data from 1 Jan 2027), bank balance, manual expense entries; see `features/finance-balance-sheet.md` |
 | `/admin/wallet` | Hub for pending fee applications (links to `/admin/bookings/[id]`), player search + full statement/quick top-up/correction, club-wide Credit/Debit transactions table (filter by type, month, kind, player); see `features/wallet-ledger.md` |
  
@@ -303,6 +304,8 @@ Access here is genuinely mixed per-route rather than one role — see
 | `/api/admin/record-breaks` (+ `/[id]` PATCH) | GET, PATCH | Admin | Record-break inbox: list, and mark a break shared / ignored / pending; see `features/record-breaking.md` |
 | `/api/admin/record-book` | GET | Admin | Every current club record — the baseline new scorecards are checked against ("Current records" tab of `/admin/records`); see `features/record-breaking.md` §3.1 |
 | `/api/admin/dues` | GET, POST | Admin | Players with a negative wallet balance; POST records a WhatsApp reminder; see `features/dues-reminders.md` |
+| `/api/admin/holidays`, `/api/admin/holidays/[id]` | GET, POST; PATCH, DELETE | Admin | Holiday calendar; see `features/holidays.md` |
+| `/api/holidays/mark-seen` | POST | Own session | Dismisses today's holiday wishes pop-up |
 | `/api/admin/fee-reminders` | GET | Admin | Every currently fee-pending booking (scorecard synced, fee configured, squad announced, not yet applied/externally-reconciled) — feeds the admin-only fee reminder modal, and `/admin/wallet`'s pending-fees section; see `features/fee-reminders.md` |
 | `/api/admin/wallet/export` | GET | Admin | Downloadable wallet report (`.xls`, no new npm dependency) for `/admin/wallet`'s top-right "⬇ Export" menu — a Summary sheet (player + balance) and a Detailed sheet (player, transaction, running total); see `features/wallet-ledger.md` §16 |
  
@@ -322,6 +325,7 @@ Access here is genuinely mixed per-route rather than one role — see
 | `/api/cron/sync-player-status` | GET | `CRON_SECRET` bearer | Daily at 02:00 IST — recomputes every non-expelled player's `active`/`inactive` status from 42-day availability signal; see `features/gc-players.md` |
 | `/api/cron/availability-nudge` | GET | `CRON_SECRET` bearer | Sun–Wed at 20:45 IST — personalised push reminders for `nextLockWeekend` gaps; see `features/availability-nudge.md` |
 | `/api/cron/dues-reminder` | GET | `CRON_SECRET` bearer | Saturdays ~10:53 IST, GitHub Actions only: one push a week to players owing ₹100+; see `features/dues-reminders.md` |
+| `/api/cron/holiday-wishes` | GET | `CRON_SECRET` bearer | Daily ~08:11 IST, GitHub Actions only: today's holiday wishes push; see `features/holidays.md` |
 | `/api/cron/reservation-expiry-reminders` | GET | `CRON_SECRET` bearer | Hourly, GitHub Actions only — no `vercel.json` entry, since Vercel Hobby rejects the whole deploy for any sub-daily cron — alerts every admin 24h/12h/1h before a `soft_block` reservation's `reserved_until` deadline, so they can nudge the organiser before the slot auto-expires; see `features/reservation-expiry-reminders.md` |
 
 > **GitHub Actions backstop (added 2026-07-16):** Vercel Hobby's own cron
@@ -515,6 +519,9 @@ anon/authenticated policies** — service role only.
 `id, player_id FK, channel ('push'|'whatsapp'), week_start, balance, status, error_message, sent_by, created_at`
 Log of dues reminders; a partial unique index on `(player_id, week_start)` for pushes is the once-a-week guard. RLS on, service role only. Migration `094_dues_reminders.sql`; see `features/dues-reminders.md`.
 
+#### `holidays`
+Holiday calendar behind club wishes and rule R9. RLS on, service role only. Migration `095_holidays.sql`, which also adds `players.holiday_wishes_seen_date`; see `features/holidays.md`.
+
 #### `wallet_transfers`
 `id, sponsor_player_id FK, beneficiary_player_id FK, amount, reason, sponsor_transaction_id FK (nullable), beneficiary_transaction_id FK (nullable), created_by, created_at`
 Admin-recorded player-to-player wallet sponsorship — links the debit
@@ -607,6 +614,7 @@ All rules live in `src/lib/validation.ts`. Called from both the API (on save) an
 | R6 | 12:30 Overlap | Error | Any game at 12:30 blocks 10:30 and 14:30; T20 at 14:30 blocks 12:30 |
 | R7 | Knockout Day Priority | Warning when placing the knockout hold itself; Error otherwise (overridable) | Once a booking on a date carries the Knockout `block_reason`, no other booking may take a slot at or before it that day — see `features/knockout-day-protection.md` |
 | R8 | Captain Unavailable For This Slot | Warning (never blocking) | Tournament's leading captain has marked `player_future_availability` response `L` for this exact `game_date`+`slot_time` — see `features/player-future-availability.md` |
+| R9 | Holiday Weekend | Warning at 1 confirmed game; Error at 2 (overridable) | A weekend stretched by a holiday takes at most 2 confirmed games, holiday included — see `features/holidays.md` |
  
 **Valid slot/format combinations:**
  
@@ -678,7 +686,7 @@ organiser — not a general-purpose bypass.
 ### 8.1 Booking & Reservation Flow
 ```
 Admin → /admin/bookings/new
-  → Validate rules (R1–R8) via /api/validate (live)
+  → Validate rules (R1–R9) via /api/validate (live)
   → Match Start Time auto-fills to the chosen slot_time once a slot is picked
   → POST /api/bookings → DB write (service role)
   → [soft_block] reserved_until = now() + 48hr
@@ -975,7 +983,7 @@ Next.js API Routes (server-side)
 | `src/lib/auth.ts` | NextAuth config; JWT callback enriches token with player context; email lowercased; Google photo seeded on first sign-in; `session.maxAge` + `jwt.maxAge` aligned to 30 days |
 | `src/lib/rateLimit.ts` | Upstash Redis sliding-window rate limiter; `RATE_LIMITS` presets: `playerWrite` (20/min), `captainWrite` (30/min), `adminWrite` (60/min), `publicRead` (100/min) |
 | `src/lib/supabase.ts` | Three client factories: browser (anon), server (anon), service (bypasses RLS) |
-| `src/lib/validation.ts` | Booking rules engine R1–R8; used by both API and client; `validateBooking()`'s optional `overriddenRules` param splits errors into still-blocking vs admin-overridden — see §7.1; R7 (knockout day priority) — see `features/knockout-day-protection.md`; R8 (captain unavailable for this slot, non-blocking) — see `features/player-future-availability.md` |
+| `src/lib/validation.ts` | Booking rules engine R1–R9; used by both API and client; `validateBooking()`'s optional `overriddenRules` param splits errors into still-blocking vs admin-overridden — see §7.1; R7 (knockout day priority) — see `features/knockout-day-protection.md`; R8 (captain unavailable for this slot, non-blocking) — see `features/player-future-availability.md` |
 | `src/components/admin/RuleCheckStrip.tsx` | Shared horizontal R1-R6 rule-check row + admin override UI, used by both `/admin/bookings/new` and `/admin/bookings/[id]`; `ruleChecksAllPassed()` is the shared Confirm/Save button gate — see §7.1 |
 | `src/middleware.ts` | Route protection; redirects unauthenticated/unauthorised requests |
 | `src/app/fixtures/page.tsx` | Main fixtures server component; fetches bookings, availability, squad; includes `cricheroes_points_table_url` in tournament select |

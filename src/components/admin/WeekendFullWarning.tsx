@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react'
 
 type Kind = 'reserve' | 'block' | 'knockout'
 
-const MESSAGE: Record<Kind, string> = {
-  reserve:  'You can still hold this slot, but confirming it as a game will need an R1 override.',
-  block:    'You can still block this slot. If it is for a game, confirming it will need an R1 override.',
-  knockout: 'A knockout hold follows the booking rules, so it will be refused while the weekend is full.',
+const MESSAGE: Record<Kind, (rule: string) => string> = {
+  reserve:  rule => `You can still hold this slot, but confirming it as a game will need an ${rule} override.`,
+  block:    rule => `You can still block this slot. If it is for a game, confirming it will need an ${rule} override.`,
+  knockout: () => 'A knockout hold follows the booking rules, so it will be refused while the weekend is full.',
 }
 
 // Saturday of the date's weekend, or null for a weekday. Worked out in UTC so
@@ -22,12 +22,12 @@ function saturdayOf(date: string): string | null {
   return d.toISOString().slice(0, 10)
 }
 
-// Shown when holding a slot on a weekend that already has its 3 confirmed
-// games: reservations and plain soft blocks skip R1, so nothing else says so.
+// Shown when holding a slot on a weekend that already has all its confirmed
+// games (3, or 2 on a holiday weekend): reservations and plain soft blocks skip R1 and R9, so nothing else says so.
 // Advisory only. If the lookup fails, nothing is shown.
 export function WeekendFullWarning({ date, kind }: { date: string; kind: Kind }) {
   const saturday = saturdayOf(date)
-  const [full, setFull] = useState<{ saturday: string; games: number } | null>(null)
+  const [full, setFull] = useState<{ saturday: string; games: number; rule: string } | null>(null)
 
   useEffect(() => {
     if (!saturday) return
@@ -36,7 +36,7 @@ export function WeekendFullWarning({ date, kind }: { date: string; kind: Kind })
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
         const week = d?.weeks?.[0]
-        if (!stale) setFull(week?.weekendFull ? { saturday, games: week.gamesBooked } : null)
+        if (!stale) setFull(week?.weekendFull ? { saturday, games: week.gamesBooked, rule: week.gameCap < 3 ? 'R9' : 'R1' } : null)
       })
       .catch(() => { if (!stale) setFull(null) })
     return () => { stale = true }
@@ -46,7 +46,7 @@ export function WeekendFullWarning({ date, kind }: { date: string; kind: Kind })
   return (
     <div role="status" className="bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-rajdhani text-sm px-4 py-3 rounded">
       <p className="font-bold">⚠ This weekend already has {full.games} confirmed games</p>
-      <p>{MESSAGE[kind]}</p>
+      <p>{MESSAGE[kind](full.rule)}</p>
     </div>
   )
 }

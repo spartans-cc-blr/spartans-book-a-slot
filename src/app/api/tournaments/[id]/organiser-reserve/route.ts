@@ -21,6 +21,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase'
 import { validateBooking } from '@/lib/validation'
+import { getWeekendHolidaysFor } from '@/lib/holidayCalendar'
 import { rateLimit, RATE_LIMITS } from '@/lib/rateLimit'
 import { GAME_DATE_REGEX } from '@/lib/schemas'
 import { notifyGCs } from '@/lib/webpush'
@@ -100,7 +101,11 @@ export async function POST(
     existing,
     (tournament.captains as any)?.name ?? 'This captain',
     tournament.name,
-    tournament.captain_id ?? null
+    tournament.captain_id ?? null,
+    new Set(),
+    [],
+    false,
+    await getWeekendHolidaysFor(supabase, game_date)
   )
 
   if (!result.valid || result.warnings.length > 0) {

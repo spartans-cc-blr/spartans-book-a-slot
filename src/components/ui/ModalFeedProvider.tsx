@@ -10,6 +10,7 @@ import { useSession } from 'next-auth/react'
 export interface ModalFeed {
   achievements?: any[]
   birthdays?: any[]
+  holidays?: { id: string; wish_title: string; wish_message: string }[]
   bookings?: any[]
   // Upcoming fixtures still to mark (null if it couldn't be worked out).
   unmarked?: number | null

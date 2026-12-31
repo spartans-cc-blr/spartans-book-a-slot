@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { createServiceClient } from '@/lib/supabase'
 import { resolveOrCreateOpponentIdByName } from '@/lib/opponents'
 import { validateBooking } from '@/lib/validation'
+import { getWeekendHolidaysFor } from '@/lib/holidayCalendar'
 import { resolveBookingCaptain } from '@/lib/bookingCaptain'
 import { GAME_DATE_REGEX, bookingRuleOverridesSchema } from '@/lib/schemas'
 import { notifyNewMatchBooked } from '@/lib/newMatchNotify'
@@ -167,7 +168,8 @@ export async function POST(req: NextRequest) {
     tournament.captain_id ?? null,
     overriddenRules,
     captainFutureAvailability ?? [],
-    !!(tournament as any).is_one_day
+    !!(tournament as any).is_one_day,
+    await getWeekendHolidaysFor(supabase, game_date)
   )
 
   if (!result.valid) {

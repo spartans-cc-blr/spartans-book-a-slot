@@ -3,6 +3,7 @@
 import { Suspense, useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { SLOT_TIMES, SLOT_FORMATS, BLOCK_REASONS, KNOCKOUT_HOLD_REASON } from '@/types'
+import { HolidayWeekendNotice } from '@/components/admin/HolidayWeekendNotice'
 import { WeekendFullWarning } from '@/components/admin/WeekendFullWarning'
 import type { GameFormat } from '@/types'
 import type { KnockoutConflict } from '@/app/api/soft-blocks/route'
@@ -275,6 +276,7 @@ function NewSoftBlockForm() {
             </p>
           </div>
 
+          <HolidayWeekendNotice date={gameDate} />
           <WeekendFullWarning date={gameDate} kind={isKnockout ? 'knockout' : 'block'} />
 
           {error && (

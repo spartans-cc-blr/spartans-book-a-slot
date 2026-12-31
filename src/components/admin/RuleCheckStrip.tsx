@@ -27,6 +27,8 @@ interface RuleCheckStripProps {
  */
 export function RuleCheckStrip({ checks, overrides, onToggle, onReasonChange }: RuleCheckStripProps) {
   const failing = checks.filter(c => c.status === 'fail')
+  // A warning doesn't block, but it must be readable without hovering.
+  const warned = checks.filter(c => c.status === 'warn')
   const overriddenRules = checks.filter(c => c.rule in overrides)
 
   return (
@@ -59,6 +61,16 @@ export function RuleCheckStrip({ checks, overrides, onToggle, onReasonChange }: 
         <div className="space-y-1">
           {failing.map(c => (
             <p key={c.rule} className="font-rajdhani text-xs text-red-700 dark:text-red-400">
+              <span className="font-bold">{c.rule}:</span> {c.message}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {warned.length > 0 && (
+        <div className="space-y-1">
+          {warned.map(c => (
+            <p key={c.rule} className="font-rajdhani text-xs text-yellow-700 dark:text-yellow-400">
               <span className="font-bold">{c.rule}:</span> {c.message}
             </p>
           ))}

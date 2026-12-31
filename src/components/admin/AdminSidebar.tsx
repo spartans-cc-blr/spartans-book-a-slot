@@ -69,6 +69,7 @@ const NAV: NavEntry[] = [
   },
   { kind: 'link', href: '/admin/captains', label: 'Captains', icon: '👥', section: 'Master Data' },
   { kind: 'link', href: '/admin/tournaments', label: 'Tournaments', icon: '🏆' },
+  { kind: 'link', href: '/admin/holidays', label: 'Holidays', icon: '🎊' },
   { kind: 'link', href: '/admin/players', label: 'Players', icon: '🏏' },
   { kind: 'link', href: '/admin/wallet', label: 'Wallet', icon: '💰' },
   { kind: 'link', href: '/admin/finance', label: 'Finance', icon: '🏦' },

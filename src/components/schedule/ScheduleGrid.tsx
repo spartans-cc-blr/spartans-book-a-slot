@@ -5,6 +5,7 @@ import Link from 'next/link'
 import type { WeekAvailability, SlotTime, SlotInfo } from '@/types'
 import { buildGenericWhatsAppLink } from '@/lib/whatsapp'
 import { getClashSource } from '@/lib/validation'
+import { HOLIDAY_LOAD_TEXT, holidayLoad } from '@/lib/holidayWeekends'
 import { getArrowDirection, ArrowIcon } from '@/components/schedule/ClashArrow'
 
 const SLOT_HEADERS: { time: SlotTime; label: string }[] = [
@@ -165,6 +166,13 @@ export function ScheduleGrid({ playerView = false, adminMode = false }: { player
         )}
       </div>
 
+      {adminMode && week?.holidayLabel && (
+        <div role="status" className="bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 rounded px-4 py-3 mb-4 font-rajdhani text-sm text-amber-700 dark:text-amber-400">
+          <p className="font-bold">🎊 {week.holidayLabel}</p>
+          <p>{HOLIDAY_LOAD_TEXT[holidayLoad(week.gamesBooked)]}</p>
+        </div>
+      )}
+
       {/* Weekend capacity banner */}
       {week?.weekendFull && (
         <div className="bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 border-l-4 border-l-amber-500 rounded px-4 py-3 mb-4 flex items-start gap-3">
@@ -173,8 +181,8 @@ export function ScheduleGrid({ playerView = false, adminMode = false }: { player
             <p className="font-rajdhani font-bold text-amber-700 dark:text-amber-400 text-sm">This weekend is at capacity</p>
             <p className="font-rajdhani text-amber-600 text-xs mt-0.5">
               {playerView
-                ? `${week.gamesBooked} of 3 games are scheduled this weekend.`
-                : `3 of 3 games are already scheduled. No further bookings are possible for this weekend. Please check another weekend.`}
+                ? `${week.gamesBooked} games are scheduled this weekend.`
+                : `${week.gamesBooked} games are already scheduled. No further bookings are possible for this weekend. Please check another weekend.`}
             </p>
           </div>
         </div>
@@ -228,7 +236,7 @@ export function ScheduleGrid({ playerView = false, adminMode = false }: { player
                         <div className="flex-1">
                           {/* Capacity full locked — just lock icon, no text */}
                           {adminMode ? (
-                            <AdminSlot date={day.date} slot={slot} weekendFull={!!week?.weekendFull} variant="row" />
+                            <AdminSlot date={day.date} slot={slot} weekendFull={!!week?.weekendFull} gameCap={week?.gameCap ?? 3} variant="row" />
                           ) : isLocked ? (
                             <div className="flex items-center justify-center h-8 rounded bg-white dark:bg-zinc-900 border border-[#D4C9B0] dark:border-zinc-800">
                               <span className="text-[#78716C] dark:text-zinc-700 text-sm">🔒</span>
@@ -328,7 +336,7 @@ export function ScheduleGrid({ playerView = false, adminMode = false }: { player
                       <td key={slot.time} className="p-1.5 border-b border-[#E2DACE] dark:border-ink-4 w-1/4">
                         {/* Capacity full locked — just lock icon */}
                         {adminMode ? (
-                          <AdminSlot date={day.date} slot={slot} weekendFull={!!week?.weekendFull} variant="grid" />
+                          <AdminSlot date={day.date} slot={slot} weekendFull={!!week?.weekendFull} gameCap={week?.gameCap ?? 3} variant="grid" />
                         ) : isLocked ? (
                           <div className="flex items-center justify-center h-16 rounded bg-white dark:bg-zinc-900 border border-[#D4C9B0] dark:border-zinc-800">
                             <span className="text-[#78716C] dark:text-zinc-700 text-lg">🔒</span>
@@ -437,8 +445,8 @@ export function ScheduleGrid({ playerView = false, adminMode = false }: { player
   )
 }
 
-function AdminSlot({ date, slot, weekendFull, variant }: {
-  date: string; slot: SlotInfo; weekendFull: boolean; variant: 'grid' | 'row'
+function AdminSlot({ date, slot, weekendFull, gameCap, variant }: {
+  date: string; slot: SlotInfo; weekendFull: boolean; gameCap: number; variant: 'grid' | 'row'
 }) {
   const [menu, setMenu] = useState(false)
   const box = variant === 'grid' ? 'h-16 flex-col justify-center' : 'min-h-[2.5rem] flex-row items-center justify-between px-3 py-1.5'
@@ -473,7 +481,7 @@ function AdminSlot({ date, slot, weekendFull, variant }: {
           className={`${base} items-center transition-colors ${weekendFull
             ? 'bg-parchment-2 dark:bg-zinc-900 border-[#D4C9B0] dark:border-zinc-700 hover:border-amber-400'
             : 'bg-emerald-50 dark:bg-emerald-950 border-emerald-300 dark:border-emerald-800 hover:border-emerald-500'}`}
-          aria-expanded={menu} title={weekendFull ? 'Weekend already has 3 games — book, reserve or block anyway' : 'Book, reserve or block this slot'}>
+          aria-expanded={menu} title={weekendFull ? 'Weekend is full — book, reserve or block anyway' : 'Book, reserve or block this slot'}>
           <span className={`font-rajdhani text-[11px] font-bold tracking-wide ${weekendFull ? 'text-[#57534E] dark:text-zinc-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
             {weekendFull ? '🔒 Weekend full' : slot.status === 't20only' ? 'Open · T20 only' : 'Open'}
           </span>
@@ -487,7 +495,7 @@ function AdminSlot({ date, slot, weekendFull, variant }: {
             <div className="absolute z-20 left-0 top-full mt-1 w-52 bg-white dark:bg-ink-3 border border-[#D4C9B0] dark:border-ink-5 rounded shadow-lg p-1 text-left">
               <p className="font-rajdhani text-[10px] font-bold tracking-wide uppercase text-[#78716C] dark:text-zinc-500 px-2 py-1">{date} · {slot.time}</p>
               {weekendFull && (
-                <p className="font-rajdhani text-[10px] text-amber-700 dark:text-amber-400 px-2 pb-1">Weekend already has 3 games{slot.status === 't20only' ? '; T20 only' : ''}. Booking needs an R1 override.</p>
+                <p className="font-rajdhani text-[10px] text-amber-700 dark:text-amber-400 px-2 pb-1">Weekend already has its {gameCap} games{slot.status === 't20only' ? '; T20 only' : ''}. Booking needs an {gameCap < 3 ? 'R9' : 'R1'} override.</p>
               )}
               {[
                 { href: `/admin/bookings/new?${qs}`, label: '🏏 Book game' },

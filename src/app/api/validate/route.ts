@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { createServiceClient } from '@/lib/supabase'
 import { validateBooking } from '@/lib/validation'
+import { getWeekendHolidaysFor } from '@/lib/holidayCalendar'
 import type { CreateBookingRequest } from '@/types'
 
 /**
@@ -76,8 +77,21 @@ if (!user?.isAdmin) return NextResponse.json({ error: 'Unauthorised' }, { status
     thisTournamentCaptainId,
     new Set(),
     captainFutureAvailability ?? [],
-    !!(tournament as any)?.is_one_day
+    !!(tournament as any)?.is_one_day,
+    await getWeekendHolidaysFor(supabase, game_date)
   )
+
+  // Editing a game that is already confirmed on this date adds nothing to the
+  // holiday weekend, so R9 informs rather than asking for an override.
+  if (exclude_id && result.errors.some(e => e.rule === 'R9')) {
+    const { data: current } = await supabase
+      .from('bookings').select('status, game_date').eq('id', exclude_id).maybeSingle()
+    if (current?.status === 'confirmed' && current.game_date === game_date) {
+      result.warnings.push(...result.errors.filter(e => e.rule === 'R9'))
+      result.errors = result.errors.filter(e => e.rule !== 'R9')
+      result.valid = result.errors.length === 0
+    }
+  }
 
   return NextResponse.json(result)
 }

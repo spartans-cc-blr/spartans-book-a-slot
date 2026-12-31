@@ -2,10 +2,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { canTakeOneDayCupGame, computeSlotStatus } from '@/lib/validation'
+import { createServiceClient } from '@/lib/supabase'
+import { getWeekendHolidays } from '@/lib/holidayCalendar'
+import { HOLIDAY_WEEKEND_MAX_GAMES, countHolidayGames, holidayWeekendLabel, holidayWeekends } from '@/lib/holidayWeekends'
 import { buildWhatsAppLink } from '@/lib/whatsapp'
 import { addDays, format, parseISO, formatDistanceToNow } from 'date-fns'
 import type { SlotTime, SlotStatus, WeekAvailability, DayAvailability, SlotInfo } from '@/types'
 import { isInformalFormat } from '@/types'
+
+// Holidays are read through supabase-js; never serve them from Next's fetch cache.
+export const dynamic = 'force-dynamic'
 
 const SLOT_TIMES: SlotTime[] = ['07:30', '10:30', '12:30', '14:30']
 
@@ -106,6 +112,10 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  const longWeekends = new Map(
+    holidayWeekends(await getWeekendHolidays(createServiceClient())).map(h => [h.saturday, h])
+  )
+
   const weeks: WeekAvailability[] = []
   const now = new Date()
 
@@ -190,14 +200,21 @@ export async function GET(req: NextRequest) {
       (b: any) => (b.game_date === satStr || b.game_date === sunStr) && b.status === 'confirmed'
     ).length
 
+    // A holiday weekend is full at 2 games (R9), counting the holiday itself.
+    const longWeekend = longWeekends.get(satStr)
+    const holidayGames = longWeekend ? countHolidayGames(longWeekend, bookings ?? []) : 0
+    const holidayFull = holidayGames >= HOLIDAY_WEEKEND_MAX_GAMES
+
     const satFmt = format(sat, 'd')
     const sunFmt = format(sun, 'd MMM yyyy')
     weeks.push({
       weekStart:   satStr,
       label:       `Weekend of ${satFmt}–${sunFmt}`,
       days,
-      weekendFull: weekendGameCount >= 3,
-      gamesBooked: weekendGameCount,
+      weekendFull: weekendGameCount >= 3 || holidayFull,
+      gamesBooked: longWeekend ? holidayGames : weekendGameCount,
+      gameCap:     longWeekend ? HOLIDAY_WEEKEND_MAX_GAMES : 3,
+      ...(adminView && longWeekend ? { holidayLabel: holidayWeekendLabel(longWeekend) } : {}),
     })
   }
 

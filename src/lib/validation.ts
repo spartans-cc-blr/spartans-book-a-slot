@@ -8,6 +8,10 @@ import type {
   GameFormat,
 } from '@/types'
 import { KNOCKOUT_HOLD_REASON, SLOT_FORMATS, isInformalFormat } from '@/types'
+import {
+  HOLIDAY_WEEKEND_MAX_GAMES, countHolidayGames, findHolidayWeekend, holidayWeekendLabel,
+  type WeekendHoliday,
+} from '@/lib/holidayWeekends'
 
 export function getWeekNumber(dateStr: string): number {
   return getISOWeek(parseISO(dateStr))
@@ -78,7 +82,9 @@ export function validateBooking(
   // cup plays its games back to back on one date, so R5 is not checked
   // between two games of that same tournament (other tournaments' games on
   // the same day still count). See features/team-stats.md §4.1.
-  thisTournamentIsOneDay = false
+  thisTournamentIsOneDay = false,
+  // Holidays that stretch a weekend, for R9. Empty means R9 never fires.
+  holidays: WeekendHoliday[] = []
 ): ValidationResult {
   // T10/T25 are rare, informal, admin-only quick games — they never go
   // through R1-R7 at all (no weekend cap, no clash checks, no knockout-day
@@ -287,6 +293,27 @@ export function validateBooking(
       warnings.push({
         rule: 'R8',
         message: `${captainName} marked themselves unavailable for ${booking.slot_time} on ${booking.game_date}. Confirm only if they've agreed to play anyway.`,
+      })
+    }
+  }
+
+  // ── R9: Holiday weekend capacity ──────────────────────────────
+  // Players travel on long weekends. One game is fine, a second is a risk
+  // (warning), a third is refused. Counts the whole stretch, so a game on
+  // the holiday Friday or Monday uses it up too.
+  const holidayWeekend = findHolidayWeekend(booking.game_date, holidays)
+  if (holidayWeekend) {
+    const games = countHolidayGames(holidayWeekend, active)
+    const label = holidayWeekendLabel(holidayWeekend)
+    if (games >= HOLIDAY_WEEKEND_MAX_GAMES) {
+      errors.push({
+        rule: 'R9',
+        message: `${label} already has ${games} confirmed games. Maximum ${HOLIDAY_WEEKEND_MAX_GAMES} on a holiday weekend.`,
+      })
+    } else if (games === 1) {
+      warnings.push({
+        rule: 'R9',
+        message: `${label} already has 1 confirmed game. A second is a risk, as many players may be away.`,
       })
     }
   }

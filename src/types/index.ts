@@ -178,6 +178,10 @@ export interface WeekAvailability {
   days:        DayAvailability[]
   weekendFull: boolean
   gamesBooked: number
+  // Games allowed: 3 on a normal weekend, 2 on a holiday weekend (R9).
+  gameCap:     number
+  // Admin calendar only: the holiday weekend's label.
+  holidayLabel?: string
 }
 
 // ── API request/response types ────────────────────────────────────
@@ -225,7 +229,7 @@ export interface ValidationResult {
 }
 
 export interface ValidationError {
-  rule:    'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8'
+  rule:    'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9'
   message: string
 }
 
