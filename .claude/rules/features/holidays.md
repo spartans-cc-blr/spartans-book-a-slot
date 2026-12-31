@@ -57,7 +57,7 @@ The form defaults the switch on for Fri–Mon and off for Tue–Thu. In the 2027
 
 ## 5. Database — migration `095_holidays.sql`
 
-`holidays`: `id, holiday_date, name, affects_weekend, wish_title, wish_message, send_push, show_modal, push_claimed_at, push_sent_count, created_by, created_at, updated_at`; unique on `(holiday_date, name)`. RLS on, no policies. Plus `players.holiday_wishes_seen_date`. **Must be applied to the live Hub project**; until then the page shows an error and everything else behaves as before.
+`holidays`: `id, holiday_date, name, affects_weekend, wish_title, wish_message, send_push, show_modal, push_claimed_at, push_sent_count, created_by, created_at, updated_at`; unique on `(holiday_date, name)`. RLS on, no policies. Plus `players.holiday_wishes_seen_date`. Applied to the live Hub project on 31 Dec 2026.
 
 **2027 dates** come from several sites reporting notification DPAR 12 HHL 2026; the official PDF could not be opened from the build environment. They disagree on Makara Sankranti (14 or 15 Jan; 15 used), Ramzan (9 or 10 Mar; 10 used) and Ugadi (7 or 8 Apr; 7 used). Add each new year on the page.
 
