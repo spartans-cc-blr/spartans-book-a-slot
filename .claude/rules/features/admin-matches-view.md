@@ -75,6 +75,29 @@ reached Past the next morning. `istToday()` gives the IST date so the admin
 routes don't lag a day between 00:00 and 05:30 IST. The calendar view is
 unchanged (it shows the slot as booked either way).
 
+### 2.2 Read-only match details (December 2026)
+
+Clicking a row in any of the three tabs (or pressing Enter on its date, which
+is a button) opens `MatchDetailsDialog`, a read-only view of the match. Before
+this, the only way to see full details was the Edit page. **Edit** and the
+**Next** chip are links and keep working as before.
+
+- **Shows:** match facts, CricHeroes link, reservation and organiser details,
+  notes, rule overrides, then (confirmed games only) squad, scorecard status
+  and result, and fees charged. A confirmed game shows a missing core fact as
+  "Not set"; a hold lists only what it has.
+- **Read-only:** it only sends GETs, to existing routes
+  (`/api/bookings/[id]`, `/api/squad`, `/api/admin/matches/[id]/post-match`),
+  on each open. No new route or write path. Its footer has Close and Edit.
+- If the squad or post-match call fails, only that section says so.
+- Links are rendered only for `http(s)` URLs (`safeHttpUrl()`), since an
+  organiser can supply the CricHeroes link.
+- Uses the shared `Dialog` with two opt-in props added for this: `size="lg"`
+  and `manageFocus` (focus moves in, Tab stays inside, focus returns to the
+  row). `manageFocus` is off by default because other dialogs open by
+  themselves and must not take focus.
+- The calendar view is unchanged: a booked slot still links to Edit.
+
 ## 3. Calendar view (admin mode)
 
 `ScheduleGrid` takes `adminMode`. `/api/availability?admin=1` adds
@@ -129,6 +152,8 @@ grants nothing; the public `/schedule` payload is unchanged).
 |---|---|
 | `src/app/admin/page.tsx` | Merged page, toggle |
 | `src/components/admin/DashboardBookingsTabs.tsx` | Tabs, Next chip, Needs action panel |
+| `src/components/admin/MatchDetailsDialog.tsx` | Read-only match details (§2.2) |
+| `src/lib/matchDetails.ts` (+ `.test.ts`) | What the details view lists, and its formatting |
 | `src/lib/matchNextStep.ts` (+ `.test.ts`) | Next-step rule |
 | `src/app/api/admin/bookings/needs-action/route.ts`, `.../past/route.ts` | Row data |
 | `src/components/schedule/ScheduleGrid.tsx` | `adminMode`, `AdminSlot` |
@@ -150,7 +175,7 @@ planned replacement.
 
 ## 6. Not built yet
 
-Row drawer with a state-based primary action; tabbed split of the 1,500-line
+State-based primary action in the match details view; tabbed split of the 1,500-line
 booking edit page; weekdays in the calendar (declined).
 
 ---

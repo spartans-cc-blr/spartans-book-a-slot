@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { format, parseISO } from 'date-fns'
+import { MatchDetailsDialog } from '@/components/admin/MatchDetailsDialog'
 import { DateChipSlider } from '@/components/ui/DateChipSlider'
 import { groupDatesIntoChips } from '@/lib/dateChipGroups'
 import type { NextStep } from '@/lib/matchNextStep'
@@ -52,6 +53,25 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function BookingsTable({ bookings, emptyLabel }: { bookings: DashboardBookingRow[]; emptyLabel: string }) {
+  // `selected` outlives `detailsOpen` so the dialog keeps its content while
+  // its exit animation plays.
+  const [selected, setSelected] = useState<DashboardBookingRow | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const closeDetails = useCallback(() => setDetailsOpen(false), [])
+
+  // Clicking anywhere on a row opens the read-only details. Links in the row
+  // (Next step, Edit) keep their own behaviour, and dragging to select text
+  // doesn't count as a click. The Date button is the keyboard way in; focus
+  // goes to it first so closing the dialog returns there.
+  function handleRowClick(e: React.MouseEvent<HTMLTableRowElement>, b: DashboardBookingRow) {
+    const target = e.target as HTMLElement
+    if (target.closest('a')) return
+    if (!target.closest('button') && window.getSelection()?.toString()) return
+    e.currentTarget.querySelector('button')?.focus({ preventScroll: true })
+    setSelected(b)
+    setDetailsOpen(true)
+  }
+
   return (
     <div className="bg-white dark:bg-ink-3 border border-[#D4C9B0] dark:border-ink-5 rounded overflow-hidden">
       <div className="overflow-x-auto">
@@ -70,9 +90,13 @@ function BookingsTable({ bookings, emptyLabel }: { bookings: DashboardBookingRow
               <tr><td colSpan={8} className="px-4 py-8 text-center font-rajdhani text-[#78716C] dark:text-zinc-600 text-sm">{emptyLabel}</td></tr>
             )}
             {bookings.map(b => (
-              <tr key={b.id} className="border-b border-[#E2DACE] dark:border-ink-4 hover:bg-parchment-2 dark:hover:bg-ink-4 transition-colors">
+              <tr key={b.id} onClick={e => handleRowClick(e, b)} className="cursor-pointer border-b border-[#E2DACE] dark:border-ink-4 hover:bg-parchment-2 dark:hover:bg-ink-4 transition-colors">
                 <td className="px-4 py-3 font-rajdhani font-semibold text-sm text-[#1C1917] dark:text-parchment whitespace-nowrap">
-                  {formatGameDate(b.game_date)}
+                  <button type="button" aria-haspopup="dialog"
+                    aria-label={`View details: ${formatGameDate(b.game_date)}, ${b.slot_time}, ${b.tournament_name ?? b.block_reason ?? 'match'}`}
+                    className="text-left underline decoration-dotted decoration-[#A8A29E] dark:decoration-zinc-600 underline-offset-4 hover:text-amber-700 dark:hover:text-gold transition-colors">
+                    {formatGameDate(b.game_date)}
+                  </button>
                 </td>
                 <td className="px-4 py-3 font-cinzel text-sm text-[#1C1917] dark:text-parchment">{b.slot_time}</td>
                 <td className="px-4 py-3 font-rajdhani text-sm text-[#57534E] dark:text-zinc-400">{b.format ?? '—'}</td>
@@ -118,6 +142,7 @@ function BookingsTable({ bookings, emptyLabel }: { bookings: DashboardBookingRow
           </tbody>
         </table>
       </div>
+      <MatchDetailsDialog row={selected} open={detailsOpen} onClose={closeDetails} />
     </div>
   )
 }
