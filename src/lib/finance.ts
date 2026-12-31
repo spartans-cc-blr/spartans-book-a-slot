@@ -8,6 +8,7 @@ import {
   buildBalanceSheet, istYear, FINANCE_CUTOVER_DATE, FINANCE_CUTOVER_YEAR,
   type BalanceSheet,
 } from '@/lib/financeCore'
+import { buildFinanceCharts, type FinanceCharts } from '@/lib/financeCharts'
 
 export * from '@/lib/financeCore'
 
@@ -144,6 +145,41 @@ export async function getBalanceSheet(): Promise<BalanceSheet> {
 // Summary plus the manual entries and bank history behind it (admin only).
 export async function getFinanceAdminData() {
   return loadBalanceSheet(createServiceClient())
+}
+
+// Chart data for the PDF (admin only). `entries` are the manual entries already
+// loaded by getFinanceAdminData().
+export async function getFinanceCharts(entries: FinanceEntryRow[]): Promise<FinanceCharts> {
+  const db = createServiceClient()
+  const today = istToday()
+  const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`
+  const [payments, players, debits] = await Promise.all([
+    fetchAll<any>((f, t) =>
+      db.from('organiser_payments')
+        .select('amount, match_date, booking:bookings(ground:grounds!bookings_ground_id_fkey(name), tournament:tournaments!bookings_tournament_id_fkey(ground:grounds(name)))')
+        .gte('match_date', FINANCE_CUTOVER_DATE)
+        .order('match_date').order('booking_id').range(f, t)),
+    fetchAll<{ wallet_balance: number | null }>((f, t) =>
+      db.from('players').select('wallet_balance').eq('status', 'active').order('id').range(f, t)),
+    // booking_id is only ever set on match-fee rows.
+    fetchAll<{ amount: number }>((f, t) =>
+      db.from('wallet_transactions')
+        .select('amount')
+        .eq('type', 'debit').is('deleted_at', null).not('booking_id', 'is', null)
+        .gte('created_at', `${yearAgo}T00:00:00+05:30`)
+        .order('created_at').order('id').range(f, t)),
+  ])
+  return buildFinanceCharts({
+    today,
+    payments: payments.map(p => ({
+      date: p.match_date,
+      amount: Number(p.amount),
+      ground: p.booking?.ground?.name ?? p.booking?.tournament?.ground?.name ?? null,
+    })),
+    otherFees: entries.filter(e => e.line_key === 'match_fees_paid').map(e => ({ date: e.entry_date, amount: Number(e.amount) })),
+    activeBalances: players.map(p => Number(p.wallet_balance ?? 0)),
+    matchFeeDebits: debits.map(d => Number(d.amount)),
+  })
 }
 
 // Records (or revises) what was paid to the organiser for a match. Called

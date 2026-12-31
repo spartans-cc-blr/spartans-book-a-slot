@@ -8,7 +8,7 @@ import { redirect } from 'next/navigation'
 import { BalanceSheetView } from '@/components/finance/BalanceSheetView'
 import { FinancePdfButtons } from '@/components/finance/FinancePdfButtons'
 import { FinanceAdminClient } from '@/components/finance/FinanceAdminClient'
-import { getFinanceAdminData, FINANCE_CUTOVER_DATE } from '@/lib/finance'
+import { getFinanceAdminData, getFinanceCharts, FINANCE_CUTOVER_DATE } from '@/lib/finance'
 import { istToday } from '@/lib/matchCompletion'
 
 export const revalidate = 0
@@ -27,6 +27,14 @@ export default async function AdminFinancePage() {
     loadError = err?.message ?? 'Unknown error'
   }
 
+  // The charts only feed the PDF, so a failure here must not take the page down.
+  const charts = data
+    ? await getFinanceCharts(data.entries).catch(err => {
+        console.error('[admin/finance] charts failed:', err)
+        return null
+      })
+    : null
+
   const today = istToday()
   return (
     <div>
@@ -43,7 +51,7 @@ export default async function AdminFinancePage() {
       )}
       {data && (
         <>
-          <FinancePdfButtons sheet={data.sheet} asOf={today} />
+          <FinancePdfButtons sheet={data.sheet} charts={charts} asOf={today} />
           <BalanceSheetView sheet={data.sheet} />
           <FinanceAdminClient
             sheet={data.sheet}

@@ -1,10 +1,11 @@
 'use client'
-// Export / share the one-page finance summary (admin page only). The PDF is
+// Export / share the finance summary (admin page only). The PDF is
 // built in the browser from the balance sheet already on the page, so it adds
 // no read API. See features/finance-balance-sheet.md §8.2.
 
 import { useEffect, useState } from 'react'
 import type { BalanceSheet } from '@/lib/financeCore'
+import type { FinanceCharts } from '@/lib/financeCharts'
 import { buildFinanceReport } from '@/lib/financeReport'
 
 const btn = 'font-rajdhani text-xs font-bold tracking-wide uppercase border border-amber-600 dark:border-gold-dim text-amber-700 dark:text-gold hover:bg-amber-50 dark:hover:bg-gold/10 disabled:opacity-40 px-4 py-2 rounded transition-colors'
@@ -21,14 +22,14 @@ async function base64(url: string): Promise<string> {
   })
 }
 
-async function makeFile(sheet: BalanceSheet, asOf: string): Promise<File> {
+async function makeFile(sheet: BalanceSheet, charts: FinanceCharts | null, asOf: string): Promise<File> {
   const [{ drawFinancePdf }, regular, bold, logo] = await Promise.all([
     import('@/lib/financePdf'),
     base64('/fonts/rajdhani-500.ttf'),
     base64('/fonts/rajdhani-700.ttf'),
     base64('/images/logo-128.png'),
   ])
-  const doc = drawFinancePdf(buildFinanceReport(sheet), asOf, { regular, bold, logo })
+  const doc = drawFinancePdf(buildFinanceReport(sheet), charts, asOf, { regular, bold, logo })
   return new File([doc.output('blob')], `spartans-finance-${asOf}.pdf`, { type: 'application/pdf' })
 }
 
@@ -43,7 +44,7 @@ function download(file: File) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
-export function FinancePdfButtons({ sheet, asOf }: { sheet: BalanceSheet; asOf: string }) {
+export function FinancePdfButtons({ sheet, charts, asOf }: { sheet: BalanceSheet; charts: FinanceCharts | null; asOf: string }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const [canShare, setCanShare] = useState(false)
@@ -58,7 +59,7 @@ export function FinancePdfButtons({ sheet, asOf }: { sheet: BalanceSheet; asOf: 
     setBusy(true)
     setError(false)
     try {
-      const file = await makeFile(sheet, asOf)
+      const file = await makeFile(sheet, charts, asOf)
       if (!share) return download(file)
       try {
         await navigator.share({ files: [file], title: 'Spartans CC finance summary' })
@@ -81,6 +82,11 @@ export function FinancePdfButtons({ sheet, asOf }: { sheet: BalanceSheet; asOf: 
       </button>
       {canShare && (
         <button type="button" className={btn} disabled={busy} onClick={() => run(true)}>Share PDF</button>
+      )}
+      {!charts && (
+        <span className="font-rajdhani text-sm text-[#78716C] dark:text-zinc-500">
+          The charts could not be loaded, so the PDF will have the summary page only.
+        </span>
       )}
       {error && (
         <span role="alert" className="font-rajdhani text-sm text-red-700 dark:text-red-400">
