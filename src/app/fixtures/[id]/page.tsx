@@ -5,6 +5,7 @@ import { createServiceClient } from '@/lib/supabase'
 import { FixturesWeekendGroup } from '@/components/fixtures/FixturesWeekend'
 import { BackButton } from '@/components/ui/BackButton'
 import { isEligibleForKnockoutTournament } from '@/lib/knockoutEligibility'
+import { isSingleGameDay } from '@/lib/singleGameDay'
 import { splitOrganiserContact } from '@/lib/organiserContact'
 import { isBlockedByDues } from '@/lib/duesOverride'
 
@@ -104,6 +105,9 @@ export default async function MatchCardPage({ params }: { params: { id: string }
     knockoutIneligible = !eligible
   }
 
+  // This page only loads one booking, so the day's other games are counted here.
+  const singleGameDay = isPlayer ? await isSingleGameDay(supabase, booking.game_date) : false
+
   // Organiser contact: only this match's captain/VC (announced squad) or GC/admin;
   // not for suspended accounts. Raw organiser fields are stripped for everyone else.
   const notExpelled = user?.playerStatus !== 'expelled'
@@ -127,6 +131,7 @@ export default async function MatchCardPage({ params }: { params: { id: string }
     slotLocked:      (booking as any).availability_locked ?? false,
     squadAnnounced:  (squad ?? []).length > 0,
     knockoutIneligible,
+    singleGameDay,
   }
 
   return (

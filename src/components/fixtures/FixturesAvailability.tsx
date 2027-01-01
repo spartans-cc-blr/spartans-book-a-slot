@@ -10,6 +10,7 @@ import { hapticTick } from '@/lib/motion'
 import { FixtureShareButton } from './FixturesCard'
 import { useTheme } from '@/components/ui/ThemeProvider'
 import { KNOCKOUT_INELIGIBLE_MESSAGE } from '@/lib/knockoutEligibility'
+import { SINGLE_GAME_DAY_MESSAGE } from '@/lib/singleGameDay'
 
 type AvailKey  = 'Y' | 'O' | 'E' | 'L'
 type AvailCode = AvailKey | null
@@ -78,6 +79,9 @@ interface Props {
   // src/lib/knockoutEligibility.ts. Captains/GC/admins bypass server-side,
   // so this is never true for them (computed upstream, same as slotLocked).
   knockoutIneligible?: boolean
+  // true when this is the only confirmed game on its date — E can't be picked.
+  // Computed server-side: weekendBookings can be missing same-day games.
+  singleGameDay?: boolean
   // Captains, GC, and admins bypass the freeze on the server (see
   // checkFreeze() in /api/player-availability) — these mirror that so the
   // UI doesn't disable buttons the API would happily accept.
@@ -93,7 +97,8 @@ function getBlockReason(
   thisBookingId: string,
   thisDate: string,
   weekendBookings: WeekendBooking[],
-  weekendResponses: Record<string, string>
+  weekendResponses: Record<string, string>,
+  singleGameDay: boolean
 ): string | null {
   // L is never blocked
   if (candidate === 'L') return null
@@ -124,6 +129,8 @@ function getBlockReason(
   }
 
   if (candidate === 'E') {
+    // E means "either game today", so it needs a second game on the day
+    if (singleGameDay) return SINGLE_GAME_DAY_MESSAGE
     // E blocked if any game this weekend has O
     for (const b of others) {
       const r = weekendResponses[b.id] as AvailCode
@@ -154,6 +161,7 @@ export function FixturesAvailability({
   slotLocked,
   squadAnnounced,
   knockoutIneligible,
+  singleGameDay = false,
   isGC,
   isAdmin,
 }: Props) {
@@ -215,7 +223,7 @@ export function FixturesAvailability({
    const blockedReasons: Partial<Record<AvailKey, string>> = {}
    for (const btn of BUTTONS) {
     if (btn.code === response) continue
-    const reason = upstreamBlock ?? getBlockReason(btn.code, bookingId, slotDate, weekendBookings, weekendResponses)
+    const reason = upstreamBlock ?? getBlockReason(btn.code, bookingId, slotDate, weekendBookings, weekendResponses, singleGameDay)
     if (reason) blockedReasons[btn.code] = reason
   }
 

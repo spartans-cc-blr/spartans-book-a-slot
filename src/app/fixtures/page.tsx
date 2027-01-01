@@ -10,6 +10,7 @@ import { PushSubscribePrompt } from '@/components/fixtures/PushSubscribePrompt'
 import { FixturesDateFilterBar } from '@/components/fixtures/FixturesDateFilterBar'
 import { MatchesSegmentedTabs } from '@/components/matches/MatchesSegmentedTabs'
 import { getEligibleTournamentIdsForPlayer } from '@/lib/knockoutEligibility'
+import { singleGameDates } from '@/lib/singleGameDay'
 import { parseISO, format, subDays } from 'date-fns'
 import type { Metadata } from 'next'
 import { getSyncedBookingIds } from '@/lib/matchCompletion'
@@ -232,6 +233,10 @@ export default async function FixturesPage() {
     topUpRec = recommendTopUp({ balance: loggedInWalletBalance!, matches: chargedMatches, pending, oneMatchFee })
   }
 
+  // Counted from every confirmed booking, not just active ones, so a day's
+  // second game doesn't lose its E once the first has finished.
+  const oneGameDates = singleGameDates((bookings ?? []) as any[])
+
   // Group bookings by ISO weekend — preserving order
   const weekendOrder: string[] = []
   type BookingWithCard = {
@@ -246,6 +251,7 @@ export default async function FixturesPage() {
     slotLocked:              boolean
     squadAnnounced:          boolean
     knockoutIneligible:      boolean
+    singleGameDay:           boolean
     feePerPlayer:            number | null
     isLoggedInPlayerInSquad: boolean
     isLoggedInPlayerExempt:  boolean
@@ -312,6 +318,7 @@ export default async function FixturesPage() {
       slotLocked:              (b as any).availability_locked ?? false,
       squadAnnounced:          (squadMap[b.id] ?? []).length > 0,
       knockoutIneligible:      knockoutIneligible,
+      singleGameDay:           oneGameDates.has((b as any).game_date),
       feePerPlayer:            feePerPlayerMap[b.id] ?? null,
       isLoggedInPlayerInSquad: isInSquad,
       isLoggedInPlayerExempt:  isExempt,

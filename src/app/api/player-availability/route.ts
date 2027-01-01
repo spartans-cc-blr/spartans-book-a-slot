@@ -7,6 +7,7 @@ import { createServiceClient } from '@/lib/supabase'
 import { rateLimit, RATE_LIMITS } from '@/lib/rateLimit'
 import { isBlockedByDues } from '@/lib/duesOverride'
 import { isEligibleForKnockoutTournament, KNOCKOUT_INELIGIBLE_MESSAGE } from '@/lib/knockoutEligibility'
+import { isSingleGameDay, SINGLE_GAME_DAY_MESSAGE } from '@/lib/singleGameDay'
 
 const LOCK_MSG = 'Availability locked — Squad selection in progress'
 
@@ -104,6 +105,20 @@ export async function POST(req: NextRequest) {
       if (!eligible) {
         return NextResponse.json({ error: KNOCKOUT_INELIGIBLE_MESSAGE }, { status: 403 })
       }
+    }
+  }
+
+  // ── GUARD 4: E needs a second game that day ───────────────────────────────
+  // Applies to everyone, captains included: it's about what E means, not who
+  // manages the pool. Saved E answers are untouched, and DELETE still clears them.
+  if (response === 'E') {
+    const { data: bookingRow } = await supabase
+      .from('bookings')
+      .select('game_date')
+      .eq('id', booking_id)
+      .single()
+    if (bookingRow?.game_date && await isSingleGameDay(supabase, bookingRow.game_date)) {
+      return NextResponse.json({ error: SINGLE_GAME_DAY_MESSAGE }, { status: 400 })
     }
   }
 

@@ -17,7 +17,8 @@ class FakeQueryBuilder implements PromiseLike<{ data: any; error: any }> {
 
   constructor(private rows: Row[]) {}
 
-  select(_cols?: string) { this.mode = 'select'; return this }
+  // After a write, select() only asks for the written rows back.
+  select(_cols?: string) { return this }
   eq(col: string, val: any) { this.filters.push(r => r[col] === val); return this }
   in(col: string, vals: any[]) { this.filters.push(r => vals.includes(r[col])); return this }
   limit(_n: number) { return this }
@@ -45,7 +46,7 @@ class FakeQueryBuilder implements PromiseLike<{ data: any; error: any }> {
         ...r,
       }))
       this.rows.push(...inserted)
-      return { data: inserted, error: null }
+      return { data: this.wantsSingle ? inserted[0] : inserted, error: null }
     }
     if (this.mode === 'delete') {
       const remaining = this.rows.filter(r => !this.filters.every(f => f(r)))
@@ -57,7 +58,7 @@ class FakeQueryBuilder implements PromiseLike<{ data: any; error: any }> {
     if (this.mode === 'update') {
       const matched = this.rows.filter(r => this.filters.every(f => f(r)))
       matched.forEach(r => Object.assign(r, this.payload))
-      return { data: matched, error: null }
+      return { data: this.wantsSingle ? (matched[0] ?? null) : matched, error: null }
     }
     return { data: null, error: null }
   }
