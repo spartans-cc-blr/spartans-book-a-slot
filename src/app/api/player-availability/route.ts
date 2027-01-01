@@ -5,6 +5,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { createServiceClient } from '@/lib/supabase'
 import { rateLimit, RATE_LIMITS } from '@/lib/rateLimit'
+import { isBlockedByDues } from '@/lib/duesOverride'
 import { isEligibleForKnockoutTournament, KNOCKOUT_INELIGIBLE_MESSAGE } from '@/lib/knockoutEligibility'
 
 const LOCK_MSG = 'Availability locked — Squad selection in progress'
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
   // ── GUARD 1: wallet dues ──────────────────────────────────────────────────
   const { data: playerRow, error: walletErr } = await supabase
     .from('players')
-    .select('wallet_balance, dues_override, status')
+    .select('wallet_balance, dues_override, dues_override_at, status')
     .eq('id', player.playerId)
     .single()
 
@@ -70,7 +71,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Player not found' }, { status: 404 })
   }
 
-  if ((playerRow.wallet_balance ?? 0) < 0 && !playerRow.dues_override) {
+  if (isBlockedByDues(playerRow)) {
     return NextResponse.json(
       { error: 'Your account has an outstanding balance. Please clear dues to update availability.' },
       { status: 403 }

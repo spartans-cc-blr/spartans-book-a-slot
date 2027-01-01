@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { InviteLinkButton } from '@/components/ui/InviteLinkButton'
+import { duesOverrideLastDay } from '@/lib/duesOverride'
 
 type FeeExemption = {
   id: string
@@ -98,7 +99,9 @@ export default function AdminPlayersPage() {
 
   function startEdit(p: Player) {
     setEditingId(p.id)
-    setEditForm({ ...p })
+    // Left out so that saving other details never renews the self-update switch.
+    const { dues_override: _omit, ...rest } = p
+    setEditForm(rest)
     setError('')
   }
 
@@ -604,13 +607,13 @@ export default function AdminPlayersPage() {
                               ))
                             }
                           }}
-                          title={p.dues_override ? 'Remove override — player will be blocked again' : 'Allow player to self-update availability despite dues'}
+                          title={p.dues_override ? 'Turns off by itself at the end of the month. Tap to turn off now.' : `Let this player mark availability despite dues, until ${duesOverrideLastDay()}`}
                           className={`mt-1 block font-rajdhani text-[9px] font-bold px-1.5 py-0.5 rounded border transition-colors ${
                             p.dues_override
                               ? 'bg-green-50 dark:bg-green-950/40 border-green-300 dark:border-green-700 text-green-700 dark:text-green-400'
                               : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400'
                           }`}>
-                          {p.dues_override ? 'Self-update ✓' : 'Allow self-update'}
+                          {p.dues_override ? `Self-update ✓ till ${duesOverrideLastDay()}` : 'Allow self-update'}
                         </button>
                       )}
                     </td>
