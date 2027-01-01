@@ -182,7 +182,7 @@ Admins were reminded (§1-§4) but players had no warning between "scorecard syn
 
 ## 10. Recommended top-up on the match card (added January 2027)
 
-Under "Your wallet after this match", a selected player sees e.g. "💳 Top up ₹1,100 to cover this match and your next one". Shown on `/fixtures` (`FixturesCard`) and Home's "You're Selected to Play" (`SelectedMatchCard`), to that player only. Aim: the wallet always holds at least one match fee.
+Under "Your wallet after this match", a selected player sees e.g. "💳 Top up ₹1,100 to cover this match and your next one". Shown on `/fixtures` (`FixturesCard`) and Home's "You're Selected to Play" (`SelectedMatchCard`), to that player only. Aim: the wallet always holds at least one match fee. The line links to `/wallet`, where the UPI ID is shown (`dues-reminders.md` §5).
 
 `recommendTopUp()` (`src/lib/walletTopUp.ts`, unit-tested):
 

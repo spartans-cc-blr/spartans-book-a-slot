@@ -569,10 +569,11 @@ export function FixturesCard({ booking, attachedBelow = false }: { booking: Book
                 (currently ₹{loggedInWalletBalance} · −₹{feePerPlayer})
               </span>
               {walletTopUp && (
-                <div style={{ marginTop: '4px' }}>
+                <a href="/wallet" style={{ display: 'block', padding: '6px 0', color: 'inherit', textDecoration: 'none' }}>
                   💳 <span style={{ color: t.feeAmount, fontWeight: 700 }}>{topUpMessage(walletTopUp).amount}</span>{' '}
-                  {topUpMessage(walletTopUp).reason}
-                </div>
+                  {topUpMessage(walletTopUp).reason}.{' '}
+                  <span style={{ color: t.feeAmount, textDecoration: 'underline', whiteSpace: 'nowrap' }}>How to pay</span>
+                </a>
               )}
             </div>
           )}

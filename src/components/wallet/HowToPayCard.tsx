@@ -1,10 +1,12 @@
 'use client'
-// Shown on /wallet when the balance is negative — the page the weekly dues
-// push opens. See features/dues-reminders.md.
+// Always shown on /wallet: amber with the dues amount when the balance is
+// negative, neutral otherwise. The weekly dues push and the match card's
+// top-up line both open this page. See features/dues-reminders.md.
 import { useState } from 'react'
 import { rupees } from '@/lib/duesRemindersCore'
 
 export function HowToPayCard({ balance, upiId }: { balance: number; upiId: string }) {
+  const owes = balance < 0
   const [copied, setCopied] = useState(false)
   async function copy() {
     try {
@@ -14,8 +16,10 @@ export function HowToPayCard({ balance, upiId }: { balance: number; upiId: strin
     } catch { /* the ID is selectable text */ }
   }
   return (
-    <section className="mb-6 rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-800/60 dark:bg-amber-950/30 p-4">
-      <h2 className="font-cinzel text-sm font-bold text-amber-800 dark:text-amber-300">Dues: {rupees(balance)}</h2>
+    <section className={`mb-6 rounded-xl border p-4 ${owes
+      ? 'border-amber-300 bg-amber-50 dark:border-amber-800/60 dark:bg-amber-950/30'
+      : 'border-[#E7E0D3] bg-white dark:border-zinc-800 dark:bg-zinc-900'}`}>
+      <h2 className="font-cinzel text-sm font-bold text-amber-800 dark:text-amber-300">{owes ? `Dues: ${rupees(balance)}` : 'Top up your wallet'}</h2>
       <p className="font-rajdhani text-sm text-[#44403C] dark:text-zinc-300 mt-1">
         Pay to this UPI ID and send the coordinator a screenshot. Your balance updates once the payment is recorded.
       </p>
