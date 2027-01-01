@@ -2288,14 +2288,14 @@ export function CaptainsCornerGrid({ weekLabel, bookings, players, availMap, squ
           <button
             onClick={() => setView('slot')}
             className={`px-3 py-1.5 font-rajdhani text-xs font-bold tracking-wide transition-colors ${
-              view === 'slot' ? 'bg-[var(--captains-badge-bg)] dark:bg-gold-dim text-[var(--captains-badge-text)] dark:text-gold' : 'bg-[var(--captains-surface-2)] dark:bg-ink-4 text-[var(--captains-text-muted)] dark:text-zinc-500 hover:text-[var(--captains-text)] dark:hover:text-zinc-300'
+              view === 'slot' ? 'bg-[var(--captains-badge-bg)] dark:bg-gold text-[var(--captains-badge-text)] dark:text-ink' : 'bg-[var(--captains-surface-2)] dark:bg-ink-4 text-[var(--captains-text-muted)] dark:text-zinc-500 hover:text-[var(--captains-text)] dark:hover:text-zinc-300'
             }`}>
             Per Slot
           </button>
           <button
             onClick={() => setView('matrix')}
             className={`px-3 py-1.5 font-rajdhani text-xs font-bold tracking-wide transition-colors ${
-              view === 'matrix' ? 'bg-[var(--captains-badge-bg)] dark:bg-gold-dim text-[var(--captains-badge-text)] dark:text-gold' : 'bg-[var(--captains-surface-2)] dark:bg-ink-4 text-[var(--captains-text-muted)] dark:text-zinc-500 hover:text-[var(--captains-text)] dark:hover:text-zinc-300'
+              view === 'matrix' ? 'bg-[var(--captains-badge-bg)] dark:bg-gold text-[var(--captains-badge-text)] dark:text-ink' : 'bg-[var(--captains-surface-2)] dark:bg-ink-4 text-[var(--captains-text-muted)] dark:text-zinc-500 hover:text-[var(--captains-text)] dark:hover:text-zinc-300'
             }`}>
             Matrix
           </button>

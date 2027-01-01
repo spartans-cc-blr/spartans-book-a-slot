@@ -350,7 +350,7 @@ function NewBookingForm() {
         {(['confirmed', 'reserved'] as BookingMode[]).map(m => (
           <button key={m} onClick={() => setMode(m)}
             className={`flex-1 py-2.5 font-cinzel text-sm font-semibold transition-colors
-              ${mode === m ? 'bg-gold-dim text-amber-600 dark:text-gold-light' : 'bg-parchment-2 dark:bg-ink-4 text-[#78716C] dark:text-zinc-500 hover:text-[#44403C] dark:hover:text-zinc-300'}`}>
+              ${mode === m ? 'bg-[var(--fx-selected-bg)] text-[var(--fx-selected-text)]' : 'bg-parchment-2 dark:bg-ink-4 text-[#78716C] dark:text-zinc-500 hover:text-[#44403C] dark:hover:text-zinc-300'}`}>
             {m === 'confirmed' ? '✓ Confirm Booking' : '🟡 Reserve Slot'}
           </button>
         ))}
@@ -375,7 +375,7 @@ function NewBookingForm() {
                     {(['T20', 'T30', 'T10', 'T25'] as GameFormat[]).map(f => (
                       <button key={f} onClick={() => { setFormat(f); setSlotTime('') }}
                         className={`flex-1 py-2.5 font-cinzel text-sm font-semibold transition-colors
-                          ${format === f ? 'bg-gold-dim text-amber-600 dark:text-gold-light' : 'bg-parchment-2 dark:bg-ink-4 text-[#78716C] dark:text-zinc-500 hover:text-[#44403C] dark:hover:text-zinc-300'}`}>
+                          ${format === f ? 'bg-[var(--fx-selected-bg)] text-[var(--fx-selected-text)]' : 'bg-parchment-2 dark:bg-ink-4 text-[#78716C] dark:text-zinc-500 hover:text-[#44403C] dark:hover:text-zinc-300'}`}>
                         {f}
                       </button>
                     ))}

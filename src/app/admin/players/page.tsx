@@ -277,7 +277,7 @@ export default function AdminPlayersPage() {
           {(['active', 'inactive', 'expelled', 'all'] as const).map(f => (
             <button key={f} onClick={() => setFilterActive(f)}
               className={`px-3 py-1.5 font-rajdhani text-xs font-bold uppercase tracking-wide transition-colors
-                ${filterActive === f ? 'bg-gold-dim text-amber-700 dark:text-gold' : 'bg-parchment-2 dark:bg-ink-4 text-[#78716C] dark:text-zinc-500 hover:text-[#44403C] dark:hover:text-zinc-300'}`}>
+                ${filterActive === f ? 'bg-[var(--fx-selected-bg)] text-[var(--fx-selected-text)]' : 'bg-parchment-2 dark:bg-ink-4 text-[#78716C] dark:text-zinc-500 hover:text-[#44403C] dark:hover:text-zinc-300'}`}>
               {f}
             </button>
           ))}
