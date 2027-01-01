@@ -967,7 +967,7 @@ Next.js API Routes (server-side)
 | `MICROSERVICE_URL` | None | No | Render URL for the `spartans-python` analytics microservice |
 | `MICROSERVICE_SECRET` | None | ✅ Yes | Shared secret for Hub ↔ microservice requests; same value set on Render |
 | `NEXT_PUBLIC_PAGE_TRANSITIONS` | Public | No | `on` enables page transitions for everyone (motion Phase 3, `ui-theme.md` "Motion"); unset = off. Per-device override with `?vt=1` / `?vt=0` |
-| `CLUB_UPI_ID` | None | ⚠️ Not a secret, but contains a phone number and the repo is public: never commit it or make it `NEXT_PUBLIC_` | Club UPI ID in dues WhatsApp messages and on `/wallet` when the balance is negative — see `features/dues-reminders.md` |
+| `CLUB_UPI_ID` | None | ⚠️ Not a secret, but contains a phone number and the repo is public: never commit it or make it `NEXT_PUBLIC_` | Club UPI ID in dues WhatsApp messages and on `/wallet` for every signed-in player — see `features/dues-reminders.md` |
 | `WHATSAPP_GROUP_INVITE_URL` | None | ⚠️ Not a secret in the credential sense, but sensitive — never `NEXT_PUBLIC_` | WhatsApp group invite link (`chat.whatsapp.com/...`); returned only in the `POST /api/players/register` response to a just-completed self-registration, never rendered on an unauthenticated page or included in the broadcast welcome push — see `features/push-notifications.md` |
  
 ### Rules enforced

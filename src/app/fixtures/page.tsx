@@ -15,6 +15,9 @@ import type { Metadata } from 'next'
 import { getSyncedBookingIds } from '@/lib/matchCompletion'
 import { splitOrganiserContact } from '@/lib/organiserContact'
 import { isBlockedByDues } from '@/lib/duesOverride'
+import { getPendingFeesForPlayer } from '@/lib/pendingPlayerFees'
+import { getAverageMatchFee } from '@/lib/finance'
+import { recommendTopUp } from '@/lib/walletTopUp'
 
 export const dynamic = 'force-dynamic'
 
@@ -212,6 +215,23 @@ export default async function FixturesPage() {
     }
   }
 
+  // Recommended top-up: one figure, on the nearest charged match. Only looked
+  // up for a player with a selected match they pay for. See
+  // features/fee-reminders.md §10.
+  const chargedMatches = isPlayer && player?.playerId && loggedInWalletBalance !== null
+    ? bookingsWithStatus
+        .filter(b => b.id in loggedInPlayerExemptMap && !loggedInPlayerExemptMap[b.id] && feePerPlayerMap[b.id] !== null)
+        .map(b => ({ bookingId: b.id as string, fee: feePerPlayerMap[b.id] as number }))
+    : []
+  let topUpRec: ReturnType<typeof recommendTopUp> = null
+  if (chargedMatches.length > 0) {
+    const [pending, oneMatchFee] = await Promise.all([
+      getPendingFeesForPlayer(player.playerId),
+      getAverageMatchFee(),
+    ])
+    topUpRec = recommendTopUp({ balance: loggedInWalletBalance!, matches: chargedMatches, pending, oneMatchFee })
+  }
+
   // Group bookings by ISO weekend — preserving order
   const weekendOrder: string[] = []
   type BookingWithCard = {
@@ -284,6 +304,7 @@ export default async function FixturesPage() {
         isLoggedInPlayerInSquad:  isInSquad,
         isLoggedInPlayerExempt:   isExempt,
         loggedInWalletBalance:    runningWalletBalance,
+        walletTopUp:              topUpRec?.bookingId === b.id ? topUpRec!.topUp : null,
         yCount:                   yCountMap[b.id] ?? 0,
         isUpcomingWeekendSlot:    wk === upcomingWeekendKey,
       },

@@ -180,6 +180,18 @@ Admins were reminded (§1-§4) but players had no warning between "scorecard syn
 - **Push:** `notifyPlayersOfPendingFee()`, called from `syncMatchStatsForBooking()` after the admin reminder. Sent only to a charged player whose balance after *all* their pending fees would be below zero (everyone gets the normal "Wallet Debited" push on apply, so notifying all would be noise). Links to `/wallet`; `tag` is per booking so a re-sync replaces rather than stacks. Wallet alerts are a locked-on group, so no preference check.
 - Matches reconciled externally, practice games and bookings with no announced squad are excluded by the shared §2 rules.
 
+## 10. Recommended top-up on the match card (added January 2027)
+
+Under "Your wallet after this match", a selected player sees e.g. "💳 Top up ₹1,100 to cover this match and your next one". Shown on `/fixtures` (`FixturesCard`) and Home's "You're Selected to Play" (`SelectedMatchCard`), to that player only. Aim: the wallet always holds at least one match fee. The line links to `/wallet`, where the UPI ID is shown (`dues-reminders.md` §5).
+
+`recommendTopUp()` (`src/lib/walletTopUp.ts`, unit-tested):
+
+- **Amount** = all announced matches the player pays for + fees played but not yet debited (§9) + one match fee − balance, rounded up to ₹100. Nothing shows when that is zero or less.
+- **"One match fee" is the club average**, the finance PDF's "minimum recommended top-up" and "Ready to play" line (`averageMatchFee()` in `financeCharts.ts`; ₹624 until 2027 has 50 charges). Using this match's own fee would tell a player to top up when the PDF calls them ready. `getAverageMatchFee()` caches it for an hour and falls back to ₹624 if the lookup fails.
+- **Several matches:** one total, on the nearest charged match only ("to cover your 2 selected matches and your next one"). A figure per card would invite players to add them up.
+- A match that is both listed and fee-pending is counted once. Exempt matches are ignored.
+- The "wallet after this match" line is unchanged and still leaves out fees not yet debited; the top-up line names them when included.
+
 ---
 
 *Maintained by: Spartans CC BLR*

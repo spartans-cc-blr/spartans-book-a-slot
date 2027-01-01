@@ -15,6 +15,8 @@ import { SelectedMatchCard } from '@/components/home/SelectedMatchCard'
 import { FixturesCard } from '@/components/fixtures/FixturesCard'
 import { PushOnCard } from '@/components/home/PushOnCard'
 import { getPendingFeesForPlayer } from '@/lib/pendingPlayerFees'
+import { getAverageMatchFee } from '@/lib/finance'
+import { recommendTopUp } from '@/lib/walletTopUp'
 
 export const revalidate = 60
 
@@ -163,7 +165,8 @@ async function getPlayerData(playerId: string, playerStatus: string | null | und
 
   // Estimated match fees not yet applied (matches from 1 Nov 2026) — feeds
   // the Wallet Balance tile's sublabel. See features/fee-reminders.md §9.
-  const pendingFeeTotal = (await getPendingFeesForPlayer(playerId)).reduce((s, f) => s + f.share, 0)
+  const pendingFees = await getPendingFeesForPlayer(playerId)
+  const pendingFeeTotal = pendingFees.reduce((s, f) => s + f.share, 0)
 
   const tournamentCount = new Set(
     (squadTournamentRows ?? [])
@@ -277,6 +280,17 @@ async function getPlayerData(playerId: string, playerStatus: string | null | und
         loggedInWalletBalance,
       }
     })
+
+    // Recommended top-up: one figure, on the nearest charged match.
+    // See features/fee-reminders.md §10.
+    const charged = selectedToPlay.filter(m => m.feePerPlayer !== null && !m.isLoggedInPlayerExempt)
+    const rec = charged.length ? recommendTopUp({
+      balance: walletBalance,
+      matches: charged.map(m => ({ bookingId: m.id, fee: m.feePerPlayer })),
+      pending: pendingFees,
+      oneMatchFee: await getAverageMatchFee(),
+    }) : null
+    if (rec) selectedToPlay = selectedToPlay.map(m => m.id === rec.bookingId ? { ...m, walletTopUp: rec.topUp } : m)
   }
 
   return {

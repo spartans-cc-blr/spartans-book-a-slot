@@ -15,6 +15,7 @@
 
 'use client'
 
+import { topUpMessage, type WalletTopUp } from '@/lib/walletTopUp'
 import { Expand } from '@/components/ui/Expand'
 import { useState } from "react";
 import { JerseyIcon } from '@/components/ui/JerseyIcon'
@@ -299,6 +300,7 @@ type BookingProp = {
   isLoggedInPlayerInSquad?:  boolean
   isLoggedInPlayerExempt?:   boolean
   loggedInWalletBalance?:    number | null
+  walletTopUp?:              WalletTopUp | null
   yCount?:                   number
   isUpcomingWeekendSlot?:    boolean
   // Only set by the server for this match's captain/VC and GC/admin — never for other viewers.
@@ -313,7 +315,7 @@ export function FixturesCard({ booking, attachedBelow = false }: { booking: Book
   const squadAnnounced = squad.length > 0
   const {
     game_date, slot_time, format, opponent_name, cricheroes_url, tournament, matchStatus, match_stage,
-    feePerPlayer, isLoggedInPlayerInSquad, isLoggedInPlayerExempt, loggedInWalletBalance,
+    feePerPlayer, isLoggedInPlayerInSquad, isLoggedInPlayerExempt, loggedInWalletBalance, walletTopUp,
     yCount, isUpcomingWeekendSlot, organiserContact,
   } = booking;
   const orgDigits = (organiserContact?.phone ?? '').replace(/\D/g, '');
@@ -566,6 +568,13 @@ export function FixturesCard({ booking, attachedBelow = false }: { booking: Book
               <span style={{ color: t.faintText, marginLeft: '4px' }}>
                 (currently ₹{loggedInWalletBalance} · −₹{feePerPlayer})
               </span>
+              {walletTopUp && (
+                <a href="/wallet" style={{ display: 'block', padding: '6px 0', color: 'inherit', textDecoration: 'none' }}>
+                  💳 <span style={{ color: t.feeAmount, fontWeight: 700 }}>{topUpMessage(walletTopUp).amount}</span>{' '}
+                  {topUpMessage(walletTopUp).reason}.{' '}
+                  <span style={{ color: t.feeAmount, textDecoration: 'underline', whiteSpace: 'nowrap' }}>How to pay</span>
+                </a>
+              )}
             </div>
           )}
 

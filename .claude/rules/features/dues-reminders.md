@@ -29,7 +29,7 @@ The body names the balance and opens `/wallet`. The UPI ID is deliberately not i
 
 ## 5. UPI ID — `CLUB_UPI_ID`
 
-A server-only Vercel env var (needs a redeploy after changing). **Never commit the value**: the repo is public and the ID contains a phone number. It appears in the WhatsApp message and in `HowToPayCard` on `/wallet` when the viewer's own balance is negative. If unset, both leave it out and the admin list says so. Nothing verifies payments: the admin still records the top-up.
+A server-only Vercel env var (needs a redeploy after changing). **Never commit the value**: the repo is public and the ID contains a phone number. It appears in the WhatsApp message and in `HowToPayCard` on `/wallet`, for every signed-in player at any balance (since January 2027; before that, only in dues). The card shows the dues amount in amber when the balance is negative, and "Top up your wallet" otherwise. If unset, both leave it out and the admin list says so. Nothing verifies payments: the admin still records the top-up.
 
 ## 6. Database
 
@@ -41,7 +41,7 @@ A server-only Vercel env var (needs a redeploy after changing). **Never commit t
 |---|---|
 | Cron needs the `CRON_SECRET` bearer token, and refuses if the secret is unset | ✅ |
 | `/api/admin/dues` re-checks `isAdmin`; POST is rate-limited and Zod `.strict()`; balance and sender are server-derived | ✅ |
-| `/wallet` uses the session's own balance; the UPI ID is only sent to a signed-in player in dues, or to the admin | ✅ |
+| `/wallet` uses the session's own balance; the UPI ID is only sent to signed-in players, or to the admin | ✅ |
 | No balance or ledger row is ever changed here | ✅ |
 
 ## 8. File map

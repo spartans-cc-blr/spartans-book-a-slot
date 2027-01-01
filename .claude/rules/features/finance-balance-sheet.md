@@ -188,7 +188,8 @@ fails, the page still loads and the PDF has the summary page only.
   the year** (Muthu's decision). 2026 is ₹624 from the sheet
   (`SHEET_AVERAGE_FEE`); later years average the match-fee debits by match
   date, showing last year's figure until there are 50 charges. The same amount
-  splits the groups. A balance of exactly ₹0 counts as "top up before the next
+  splits the groups, and is the reserve behind the match card's top-up line
+  (`fee-reminders.md` §10). A balance of exactly ₹0 counts as "top up before the next
   match", not as owing.
 - The sheet's wallet pie reads zero: it still looks for "Y" in the Active
   column, which now holds Active / Inactive / Passive.

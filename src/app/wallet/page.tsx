@@ -36,7 +36,7 @@ export default async function WalletPage() {
         <p className="font-rajdhani text-[#78716C] dark:text-zinc-500 text-sm mb-6">
           Every credit and debit, newest first.
         </p>
-        {balance < 0 && upiId && <HowToPayCard balance={balance} upiId={upiId} />}
+        {upiId && <HowToPayCard balance={balance} upiId={upiId} />}
         <PendingFeesCard fees={pendingFees} balance={balance} />
         <WalletStatementClient />
       </main>
