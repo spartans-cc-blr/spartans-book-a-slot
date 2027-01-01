@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { createServiceClient } from '@/lib/supabase'
+import { duesOverrideColumns, isDuesOverrideActive } from '@/lib/duesOverride'
 import { withCricheroesPlayerId } from '@/lib/cricheroesId'
 import { cricheroesUrlSchema } from '@/lib/schemas'
 import { notifyAllSubscribed } from '@/lib/webpush'
@@ -25,6 +26,12 @@ async function requireAdmin() {
   return null
 }
 
+// Clients see whether the override works now, not the stored flag, which stays
+// true after its month ends.
+function withCurrentOverride<T extends { dues_override?: boolean | null; dues_override_at?: string | null }>(p: T) {
+  return { ...p, dues_override: isDuesOverrideActive(p) }
+}
+
 export async function GET() {
   // Admin only — full player list with wallet balances
   const deny = await requireAdmin()
@@ -35,7 +42,7 @@ export async function GET() {
     .select(`*, fee_exemptions(id, reason, start_date, end_date, notes)`)
     .order('name', { ascending: true })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ players: data ?? [] })
+  return NextResponse.json({ players: (data ?? []).map(withCurrentOverride) })
 }
 
 export async function POST(request: Request) {
@@ -119,6 +126,14 @@ export async function PATCH(request: Request) {
     }
   }
 
+  // The date decides when the override ends, so it is always set here.
+  if ('dues_override' in updates) {
+    if (typeof updates.dues_override !== 'boolean') {
+      return NextResponse.json({ error: 'dues_override must be true or false' }, { status: 400 })
+    }
+    Object.assign(updates, duesOverrideColumns(updates.dues_override))
+  }
+
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 })
   }
@@ -135,5 +150,5 @@ export async function PATCH(request: Request) {
     .select()
     .single()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ player: data })
+  return NextResponse.json({ player: withCurrentOverride(data) })
 }

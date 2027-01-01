@@ -423,7 +423,7 @@ Full member directory.
 | `photo_url` | Set from Google OAuth on first sign-in |
 | `wallet_balance` | Admin-managed only via `POST`/`PATCH /api/wallet/transactions` — excluded from `/api/players`' PATCH allowlist; shown amber if negative |
 | `wallet_opening_balance` / `wallet_opening_balance_note` / `wallet_opening_balance_set_by` / `wallet_opening_balance_set_at` | Nullable; admin override for the wallet statement's "Brought Forward" line (`NULL` = auto-computed) — see `features/wallet-ledger.md` §5 |
-| `dues_override` | Admin-managed boolean; allows player with negative balance to still mark availability |
+| `dues_override` / `dues_override_at` | Admin-managed; lets a player with a negative balance still mark availability until the end of the IST month it was switched on in. Read via `src/lib/duesOverride.ts`, never directly; see `features/dues-override.md` |
 | `inducted_on`, `referred_by` | Admin-managed |
 | `is_captain`, `is_gc` | Admin-managed; surface as JWT token flags |
 | `is_wrangler` | Admin-managed; surfaces as `token.isWrangler`. Grants scorecard upload/sync for any match plus `/wrangler/backfill-squad` — see `features/post-match-scorecard.md` |

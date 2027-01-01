@@ -6,6 +6,7 @@ import { FixturesWeekendGroup } from '@/components/fixtures/FixturesWeekend'
 import { BackButton } from '@/components/ui/BackButton'
 import { isEligibleForKnockoutTournament } from '@/lib/knockoutEligibility'
 import { splitOrganiserContact } from '@/lib/organiserContact'
+import { isBlockedByDues } from '@/lib/duesOverride'
 
 export const revalidate = 60
 
@@ -84,10 +85,10 @@ export default async function MatchCardPage({ params }: { params: { id: string }
   if (isPlayer && user?.playerId) {
     const { data: playerRow } = await supabase
       .from('players')
-      .select('wallet_balance, dues_override')
+      .select('wallet_balance, dues_override, dues_override_at')
       .eq('id', user.playerId)
       .single()
-    hasDues = (playerRow?.wallet_balance ?? 0) < 0 && !playerRow?.dues_override
+    hasDues = isBlockedByDues(playerRow)
   }
 
   // Knockout-only availability eligibility — mirrors /fixtures' own check.

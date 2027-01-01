@@ -14,6 +14,7 @@ import { parseISO, format, subDays } from 'date-fns'
 import type { Metadata } from 'next'
 import { getSyncedBookingIds } from '@/lib/matchCompletion'
 import { splitOrganiserContact } from '@/lib/organiserContact'
+import { isBlockedByDues } from '@/lib/duesOverride'
 
 export const dynamic = 'force-dynamic'
 
@@ -87,15 +88,15 @@ export default async function FixturesPage() {
       : Promise.resolve({ data: null as { booking_id: string; response: string }[] | null }),
 
     player?.playerId
-      ? supabase.from('players').select('wallet_balance, dues_override').eq('id', player.playerId).single()
-      : Promise.resolve({ data: null as { wallet_balance: number; dues_override: boolean } | null }),
+      ? supabase.from('players').select('wallet_balance, dues_override, dues_override_at').eq('id', player.playerId).single()
+      : Promise.resolve({ data: null as { wallet_balance: number; dues_override: boolean; dues_override_at: string | null } | null }),
   ])
 
   const existingResponses: Record<string, string> = player?.playerId
     ? Object.fromEntries((avail ?? []).map(r => [r.booking_id, r.response]))
     : {}
 
-  const hasDues = player?.playerId ? (playerRow?.wallet_balance ?? 0) < 0 && !playerRow?.dues_override : false
+  const hasDues = player?.playerId ? isBlockedByDues(playerRow) : false
   const loggedInWalletBalance: number | null = player?.playerId ? (playerRow?.wallet_balance ?? null) : null
 
 // Fetch announced squads for all active bookings

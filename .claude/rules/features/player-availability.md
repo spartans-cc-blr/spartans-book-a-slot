@@ -135,6 +135,7 @@ Stateless display card. Squad display section uses match-specific role fields �
 ### `POST /api/player-availability` — self-update
 
 - Validates session — `playerId` required, `expelled` status blocked
+- Blocks a player in dues unless an admin allowed self-update this month (`features/dues-override.md`)
 - Explicit SELECT → INSERT or UPDATE pattern (no upsert) — avoids Supabase conflict resolution edge cases
 - The SELECT fetches `id, response` (both fields needed — `id` for the update target, `response` for the audit `old_response` value)
 - Auto-reactivates inactive players: if `players.active = false` at time of submission, flips to `true` fire-and-forget — no admin action needed
