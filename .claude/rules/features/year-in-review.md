@@ -45,7 +45,8 @@ Known disagreement: the SSL 15.0 match on 4 Apr 2026 is a quarter-final in the H
 
 - The deck is a native horizontal scroll-snap container. Swipes, buttons, arrow keys and the closing list only scroll it; an `IntersectionObserver` sets the current slide, so there is one source of truth.
 - Off-screen slides are `inert`.
-- **Reduced motion:** cards open already flipped, with no count-up or confetti.
+- **Reduced motion:** cards open already flipped, with no count-up, confetti or moving shine.
+- **Logo:** `ShiningCrest` draws the crest with light running along the swords. On the cover it repeats while the cover is showing; on each record card it shines before the card flips. Same drawing as the players' cards (`src/lib/crest.ts`).
 - No `SiteNav`: the page is `fixed inset-0` at `z-index: 55`, under dialogs (60). Its exit is the shared `BackButton` with `/records` as the fallback.
 - One palette in both themes, on purpose: it is a celebration screen.
 
@@ -57,6 +58,7 @@ Known disagreement: the SSL 15.0 match on 4 Apr 2026 is a quarter-final in the H
 | `src/app/records/2026/page.tsx` (+ `loading.tsx`) | Auth guard and deck |
 | `src/components/records/YearReviewDeck.tsx` (+ `.module.css`) | Deck, flash card, count-up |
 | `src/components/records/useCardDeck.ts` | Scroll-snap deck and confetti, shared with each player's own 2026 cards (`player-year-in-review.md`) |
+| `src/components/records/ShiningCrest.tsx` | The crest with shining swords |
 | `src/components/records/YearReviewArt.tsx` | SVG drawings |
 | `src/components/records/YearReviewBanner.tsx` | Link card used on Home and `/records` |
 

@@ -8,7 +8,8 @@ import type { PlayerYear, YearCard } from '@/lib/playerYearCore'
 import { CARD_H, CARD_W, SETTLED_MS, drawYearCard, type CardAssets } from '@/lib/playerYearDraw'
 
 export const CONFETTI_DELAY_MS = 700
-const FPS = 30, SECONDS = 5           // Instagram stories want at least 3 seconds
+const FPS = 30, SECONDS = 8           // as long as the sound
+const SOUND = '/sounds/player-card.m4a'   // made by scripts/card-sound/make.py
 const W = 720, H = 1280, BITRATE = 4_000_000
 
 // Loaded on demand: only this page needs the MP4 writer.
@@ -21,9 +22,18 @@ export async function canMakeVideo(): Promise<boolean> {
   } catch { return false }
 }
 
+// The sound is already AAC, so its packets are copied in as they are: iPhones
+// before iOS 26 can't encode audio. Without it the video is simply silent.
+let sound: Promise<ArrayBuffer | null> | null = null
+function loadSound() {
+  sound ??= fetch(SOUND).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
+    .then(b => { if (!b) sound = null; return b })
+  return sound
+}
+
 /** Resolves to null if `signal` aborts. Throws if the encoder gives up. */
 export async function makeCardVideo(year: PlayerYear, card: YearCard, assets: CardAssets, signal: AbortSignal): Promise<Blob | null> {
-  const { BufferTarget, CanvasSource, Mp4OutputFormat, Output } = await lib()
+  const { ALL_FORMATS, BufferSource, BufferTarget, CanvasSource, EncodedAudioPacketSource, EncodedPacketSink, Input, Mp4OutputFormat, Output } = await lib()
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
@@ -33,11 +43,20 @@ export async function makeCardVideo(year: PlayerYear, card: YearCard, assets: Ca
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
   const source = new CanvasSource(canvas, { codec: 'avc', bitrate: BITRATE, keyFrameInterval: 1 })
   output.addVideoTrack(source, { frameRate: FPS })
+  const aac = await loadSound()
+  const track = aac && await new Input({ formats: ALL_FORMATS, source: new BufferSource(aac) }).getPrimaryAudioTrack()
+  const audio = track ? new EncodedAudioPacketSource('aac') : null
+  if (audio) output.addAudioTrack(audio)
   // Sized in phone pixels, so the pieces look as big as they do on screen.
   const phoneW = 390, confetti = card.kind === 'title' ? createConfetti(phoneW, (phoneW * H) / W) : null
 
   try {
     await output.start()
+    if (track && audio) {
+      const decoderConfig = (await track.getDecoderConfig()) ?? undefined
+      for await (const packet of new EncodedPacketSink(track).packets()) await audio.add(packet, { decoderConfig })
+      audio.close()
+    }
     for (let i = 0; i < FPS * SECONDS; i++) {
       if (signal.aborted) { await output.cancel(); return null }
       const ms = (i * 1000) / FPS

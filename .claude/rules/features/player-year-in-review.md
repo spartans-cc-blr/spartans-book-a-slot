@@ -47,13 +47,19 @@ Confirmed 2026 bookings with a scorecard, practice games excluded, as on every s
 
 ### Video
 
-`makeCardVideo()` (`src/lib/playerYearVideo.ts`) redraws the card's 5 seconds and encodes them on the phone: H.264 MP4, 720 × 1280, 30 fps, no sound, about 1 to 1.5 MB. It uses the browser's WebCodecs through `mediabunny`, loaded only on this page when a video is needed. Nothing is uploaded, so there is no server cost.
+`makeCardVideo()` (`src/lib/playerYearVideo.ts`) redraws the card's 8 seconds and encodes them on the phone: H.264 MP4, 720 × 1280, 30 fps, about 1.5 to 2 MB. It uses the browser's WebCodecs through `mediabunny`, loaded only on this page when a video is needed. Nothing is uploaded, so there is no server cost.
 
 The Video choice is hidden where the browser can't encode H.264. If encoding fails or stalls for 30 seconds, the deck falls back to pictures.
 
+### Sound
+
+Every video carries the same theme, `public/sounds/player-card.m4a`: a slow build, a crowd shouting "Spartans" twice, after the big hits at 2 and 6 s, echoing (the drums fade well down under each shout, so the name is easy to hear), and a blade ringing as the swords glint. `scripts/card-sound/make.py` synthesises all of it, so there is no copyright to clear; the crowd layers the free CMU Flite voices. Put a recording in `scripts/card-sound/shout.wav` and rerun the script to use a real voice. The file is already AAC and is copied into the MP4 as it is, because older iPhones can't encode audio. If it can't be fetched the video is silent. The deck itself plays no sound.
+
+The sound follows `GLINTS` in `src/lib/crest.ts`: change one and the other needs changing too.
+
 ### Logo
 
-The crest sits at the top right of every card, and large in the middle of the title card when there is no photo. Light runs along both swords twice (`drawCrest()`, `GLINTS`), then a small sparkle stays on each tip, which is what the picture shows. Drawing stops at `SETTLED_MS` to save battery. The blade outline (`BLADE`) is traced on `/icons/icon-512.png`: **retrace it if the logo changes.**
+The crest sits at the top right of every card, and large in the middle of the title card when there is no photo. Light runs along both swords three times (`drawCrest()`, `GLINTS` in `src/lib/crest.ts`, shared with the club deck), then a small sparkle stays on each tip, which is what the picture shows. Drawing stops at `SETTLED_MS` to save battery. The blade outline (`BLADE`) is traced on `/icons/icon-512.png`: **retrace it if the logo changes.**
 
 ### Fonts and accessibility
 
@@ -73,6 +79,7 @@ Saved photos are Google addresses ending in `=s96-c`. `photoSrc()` asks for 640 
 | `src/lib/playerYearCore.ts` (+ `.test.ts`) | Which cards, rows and title; pure |
 | `src/lib/playerYear.ts` | The fetch, server-only |
 | `src/lib/playerYearDraw.ts` | Canvas drawing |
+| `src/lib/crest.ts` | The crest with shining swords |
 | `src/lib/playerYearVideo.ts` | One card to an MP4 |
 | `src/lib/confetti.ts` | Confetti, shared by the screen, the video and the club deck |
 | `src/app/players/[id]/2026/page.tsx` (+ `loading.tsx`) | Auth guard, empty state |

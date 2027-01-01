@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { BackButton } from '@/components/ui/BackButton'
+import { ShiningCrest } from '@/components/records/ShiningCrest'
 import { YearReviewArt } from '@/components/records/YearReviewArt'
 import { throwConfetti, useCardDeck } from '@/components/records/useCardDeck'
 import { prefersReducedMotion } from '@/lib/motion'
@@ -16,7 +17,6 @@ import s from './YearReviewDeck.module.css'
 const FLIP_AFTER_MS = 1700
 const COUNT_DELAY_MS = 450
 const COUNT_MS = 900
-const LOGO = '/images/logo-128.png'
 
 const cx = (...c: (string | false)[]) => c.filter(Boolean).join(' ')
 
@@ -46,13 +46,12 @@ function cardLabel(c: ReviewCard): string {
     : `${c.title}: ${c.figure}. ${c.rows.map(r => r.join(', ')).join('. ')}. Tap to flip.`
 }
 
-function FlashCard({ card, won, onFlip }: { card: ReviewCard; won: boolean; onFlip: () => void }) {
+function FlashCard({ card, on, won, onFlip }: { card: ReviewCard; on: boolean; won: boolean; onFlip: () => void }) {
   return (
     <button type="button" className={s.flip} onClick={onFlip} aria-label={cardLabel(card)}>
       <span className={s.inner}>
         <span className={cx(s.face, s.front, card.kind === 'season' && s.teaser)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={LOGO} alt="" />
+          <ShiningCrest on={on} startAt={500} />
           <span className={`${s.title} font-cinzel`}>{card.title}</span>
           {card.kind === 'record' ? (
             <>
@@ -125,8 +124,7 @@ export function YearReviewDeck({ review }: { review: typeof REVIEW_2026 }) {
       <div ref={deck} className={s.deck}>
         <section className={cx(s.slide, s.crest, cur === 0 && s.on)}>
           <div className={s.cover}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={LOGO} alt="Spartans crest" />
+            <ShiningCrest on={cur === 0} loop />
             <h1 className="font-cinzel">{year}</h1>
             <p>{recordCount} club records, seven knockout runs and two trophies.</p>
           </div>
@@ -134,7 +132,7 @@ export function YearReviewDeck({ review }: { review: typeof REVIEW_2026 }) {
 
         {cards.map((c, i) => (
           <section key={i} className={cx(s.slide, s[c.tone], cur === i + 1 && s.on, cur === i + 1 && won && s.won)}>
-            <FlashCard card={c} won={cur === i + 1 && won} onFlip={() => setWon(v => !v)} />
+            <FlashCard card={c} on={cur === i + 1} won={cur === i + 1 && won} onFlip={() => setWon(v => !v)} />
           </section>
         ))}
 

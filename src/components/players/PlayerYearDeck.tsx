@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { Cinzel, Rajdhani } from 'next/font/google'
 import { BackButton } from '@/components/ui/BackButton'
 import { throwConfetti, useCardDeck } from '@/components/records/useCardDeck'
+import { CREST_SRC } from '@/lib/crest'
 import { prefersReducedMotion } from '@/lib/motion'
 import type { PlayerYear, YearCard } from '@/lib/playerYearCore'
 import { CARD_H, CARD_W, ENTER_MS, SETTLED_MS, TONES, cardText, drawYearCard, type CardAssets } from '@/lib/playerYearDraw'
@@ -26,7 +27,7 @@ type Format = 'video' | 'picture'
 async function loadAssets(): Promise<CardAssets> {
   const display = cinzel.style.fontFamily, body = rajdhani.style.fontFamily
   const crest = new Image()
-  crest.src = '/icons/icon-512.png'
+  crest.src = CREST_SRC
   // A canvas draws with whatever is loaded right now, so wait for all three.
   const [, , , ok] = await Promise.all([
     document.fonts.load(`900 100px ${display}`, '0123').catch(() => null),
