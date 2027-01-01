@@ -1185,18 +1185,21 @@ Side-by-side credit and debit lists were rejected: debits outnumber credits
 about three to one, and a split list breaks the running balance.
 
 **Statement (`/wallet` and the admin drill-down)**
-- The earlier balance ("Balance before August 2026"), Credits and Debits sit
-  under the current balance, cover the whole statement and always add up to it.
-  The earlier balance is the computed figure, never a manual override: an
-  override is display-only and need not tie out. The Brought Forward row at the
-  end of the list still shows the override. A mismatch is not flagged, since the
-  club reconciles balances against its sheet.
-- All / Credits / Debits tabs with counts. Rows are grouped by IST month with
-  subtotals; three months show first, then "Show Older Months".
+- The top card shows only the current balance. Ledger-wide totals were tried
+  there and removed (January 2027): players don't need to know when the ledger
+  began, and the totals looked wrong without the earlier balance.
+- All / Credits / Debits tabs with counts. Rows are grouped by IST month; three
+  months show first, then "Show Older Months". On All, each month reads
+  Started at / Added / Spent / Ended at ("Now" for the current month), so one
+  month's end is the next one's start. A filtered tab shows only its subtotal.
+- **Opening balance** is the last row on All, after the oldest month (called
+  Brought Forward in §5). It shows the computed figure, so the oldest month
+  always starts from it. An admin's manual override is display-only and shown
+  to admins alone, as "Set by hand", next to Adjust.
 - Each row leads with its kind; match rows name the opponent and match date.
 - `GET` returns the **whole** statement. The running balance is computed over
   every row before the tab filter, so a filtered row still shows the true
-  balance after it. Brought Forward shows only on All, after the oldest month.
+  balance after it.
 - Every admin change re-reads the statement instead of patching rows locally.
 - Debits are red. Amber is also the heading and link colour, so amber debits
   did not stand out.
