@@ -7,6 +7,7 @@ export interface WalletTopUp {
   amount: number       // rounded up to the next ₹100
   matches: number      // selected matches the amount pays for
   pendingFees: number  // fees for matches already played but not yet debited
+  covered: boolean     // the wallet already pays for all of the above; only the next match is short
 }
 
 export interface SelectedMatchFee { bookingId: string; fee: number }
@@ -26,19 +27,25 @@ export function recommendTopUp(input: {
     .filter(f => !listed.has(f.booking_id))
     .reduce((s, f) => s + f.share, 0)
   const fees = input.matches.reduce((s, m) => s + m.fee, 0)
-  const short = input.oneMatchFee - (input.balance - pendingFees - fees)
+  const after = input.balance - pendingFees - fees
+  const short = input.oneMatchFee - after
   if (short <= 0) return null
   return {
     // Shown once, on the nearest match, so two cards never show two amounts
     // that a player could add together.
     bookingId: input.matches[0].bookingId,
-    topUp: { amount: Math.ceil(short / ROUND_TO) * ROUND_TO, matches: input.matches.length, pendingFees },
+    topUp: { amount: Math.ceil(short / ROUND_TO) * ROUND_TO, matches: input.matches.length, pendingFees, covered: after >= 0 },
   }
 }
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
 export function topUpMessage(t: WalletTopUp): { amount: string; reason: string } {
+  if (t.covered) {
+    const after = t.matches === 1 ? '' : ` after these ${t.matches}`
+    const played = t.pendingFees > 0 ? ` (allowing for ${inr(t.pendingFees)} not yet debited for matches played)` : ''
+    return { amount: `Top up ${inr(t.amount)} more`, reason: `to cover your next match${after}${played}` }
+  }
   const covers = t.matches === 1 ? 'this match' : `your ${t.matches} selected matches`
   const played = t.pendingFees > 0 ? ` (includes ${inr(t.pendingFees)} not yet debited for matches played)` : ''
   return { amount: `Top up ${inr(t.amount)}`, reason: `to cover ${covers} and your next one${played}` }
