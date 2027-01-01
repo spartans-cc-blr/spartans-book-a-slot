@@ -2,14 +2,15 @@
 // Used by both 2026 decks, and by the pictures and videos players share.
 
 export const CREST_SRC = '/icons/icon-512.png'   // the sword outline below is traced on it
-export const CREST_SETTLED_MS = 4500             // the swords have stopped glinting
+export const CREST_SETTLED_MS = 7000             // the swords have stopped glinting
 export const CREST_LOOP_MS = 2600                // one glint and a pause, for a crest that keeps going
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 
 // The left blade on the 512 px crest, tip first. The right one mirrors it.
 const BLADE = [[3, 108], [50, 140], [100, 163], [142, 165], [125, 200], [112, 240], [60, 200], [22, 150]]
-const GLINTS = [900, 3000], SWEEP_MS = 550, STAR_MS = 600
+const REST_MS = 6550
+const GLINTS = [900, 3000, 5500], SWEEP_MS = 550, STAR_MS = 600
 
 /** Where the light is: `at` runs hilt (0) to tip (1). It settles into a still gleam for the picture. */
 function glint(ms: number): { at: number; light: number; star: number } {
@@ -18,7 +19,7 @@ function glint(ms: number): { at: number; light: number; star: number } {
     if (u < 0 || u > SWEEP_MS - 100 + STAR_MS) continue
     return { at: u / SWEEP_MS, light: u < SWEEP_MS ? 1 : 0, star: Math.sin(Math.PI * clamp((u - SWEEP_MS + 100) / STAR_MS)) }
   }
-  const rest = ms === Infinity ? 1 : clamp((ms - 4060) / (CREST_SETTLED_MS - 4060))
+  const rest = ms === Infinity ? 1 : clamp((ms - REST_MS) / (CREST_SETTLED_MS - REST_MS))
   return { at: 0.5, light: rest * 0.7, star: rest * 0.75 }
 }
 

@@ -21,7 +21,7 @@ function loadCrest() {
   return image
 }
 
-/** Shines while `on`: twice and then still, or for as long as it is on with `loop`. `startAt` skips the opening wait. */
+/** Shines while `on`: a few times and then still, or for as long as it is on with `loop`. `startAt` skips the opening wait. */
 export function ShiningCrest({ on, loop = false, startAt = 0 }: { on: boolean; loop?: boolean; startAt?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
