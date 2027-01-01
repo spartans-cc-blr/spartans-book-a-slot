@@ -9,6 +9,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { SiteNav } from '@/components/ui/SiteNav'
 import { RecordBookView } from '@/components/records/RecordBookView'
+import { YearReviewBanner } from '@/components/records/YearReviewBanner'
 import { getRecordBookCached } from '@/lib/recordBreakDetect'
 import type { Metadata } from 'next'
 
@@ -45,6 +46,7 @@ export default async function RecordsPage() {
           </p>
         </div>
         <div className="px-5 md:px-8 lg:px-10 py-6 max-w-6xl">
+          <YearReviewBanner className="mb-6 max-w-2xl" />
           {records
             ? <RecordBookView records={records as any} admin={false} />
             : <p className="font-rajdhani text-sm text-red-700 dark:text-red-400">Couldn&apos;t load the record book right now. Please try again shortly.</p>}
