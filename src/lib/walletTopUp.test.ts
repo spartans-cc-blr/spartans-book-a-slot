@@ -14,9 +14,20 @@ describe('recommendTopUp', () => {
     expect(recommendTopUp({ ...base, balance: 655 + 623 })?.topUp.amount).toBe(100)
   })
 
-  it('gives one total on the nearest match when several are announced', () => {
+  it('gives one total when several matches are announced', () => {
     const r = recommendTopUp({ ...base, matches: [{ bookingId: 'a', fee: 655 }, { bookingId: 'b', fee: 600 }] })
     expect(r).toEqual({ bookingId: 'a', topUp: { amount: 1700, matches: 2, pendingFees: 0, covered: false } })
+  })
+
+  it('sits on the last match when all are covered, else on the one where the wallet runs out', () => {
+    // ₹2,443 after ₹655, ₹650 and ₹559 leaves ₹579, short of 624 by ₹45
+    const matches = [{ bookingId: 'a', fee: 655 }, { bookingId: 'b', fee: 650 }, { bookingId: 'c', fee: 559 }]
+    const at = (balance: number) => recommendTopUp({ ...base, matches, balance })!
+    expect(at(2443)).toEqual({ bookingId: 'c', topUp: { amount: 100, matches: 3, pendingFees: 0, covered: true } })
+    expect(at(1864).bookingId).toBe('c')
+    expect(at(1863)).toMatchObject({ bookingId: 'c', topUp: { covered: false } })
+    expect(at(1000).bookingId).toBe('b')
+    expect(at(-50).bookingId).toBe('a')
   })
 
   it('adds fees not yet debited, but never counts a listed match twice', () => {
@@ -38,7 +49,7 @@ describe('topUpMessage', () => {
     expect(recommendTopUp({ ...base, balance: 655 })!.topUp.covered).toBe(true)
     expect(recommendTopUp({ ...base, balance: 654 })!.topUp.covered).toBe(false)
     expect(topUpMessage({ amount: 300, matches: 2, pendingFees: 500, covered: true }).reason)
-      .toBe('to cover your next match after these 2 (allowing for ₹500 not yet debited for matches played)')
+      .toBe('to cover your next match (allowing for ₹500 not yet debited for matches played)')
   })
 
   it('names what the amount covers', () => {

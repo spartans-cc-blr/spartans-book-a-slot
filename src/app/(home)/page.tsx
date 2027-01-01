@@ -281,7 +281,7 @@ async function getPlayerData(playerId: string, playerStatus: string | null | und
       }
     })
 
-    // Recommended top-up: one figure, on the nearest charged match.
+    // Recommended top-up: one figure, on one charged match.
     // See features/fee-reminders.md §10.
     const charged = selectedToPlay.filter(m => m.feePerPlayer !== null && !m.isLoggedInPlayerExempt)
     const rec = charged.length ? recommendTopUp({

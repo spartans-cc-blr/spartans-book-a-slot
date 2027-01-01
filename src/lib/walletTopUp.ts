@@ -30,10 +30,13 @@ export function recommendTopUp(input: {
   const after = input.balance - pendingFees - fees
   const short = input.oneMatchFee - after
   if (short <= 0) return null
+  // Shown once, so two cards never show two amounts that a player could add
+  // together: on the match where the wallet runs out, else on the last one,
+  // whose "wallet after this match" is the balance that falls short.
+  let left = input.balance - pendingFees
+  const runsOut = input.matches.find(m => (left -= m.fee) < 0)
   return {
-    // Shown once, on the nearest match, so two cards never show two amounts
-    // that a player could add together.
-    bookingId: input.matches[0].bookingId,
+    bookingId: (runsOut ?? input.matches[input.matches.length - 1]).bookingId,
     topUp: { amount: Math.ceil(short / ROUND_TO) * ROUND_TO, matches: input.matches.length, pendingFees, covered: after >= 0 },
   }
 }
@@ -42,9 +45,8 @@ const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
 export function topUpMessage(t: WalletTopUp): { amount: string; reason: string } {
   if (t.covered) {
-    const after = t.matches === 1 ? '' : ` after these ${t.matches}`
     const played = t.pendingFees > 0 ? ` (allowing for ${inr(t.pendingFees)} not yet debited for matches played)` : ''
-    return { amount: `Top up ${inr(t.amount)} more`, reason: `to cover your next match${after}${played}` }
+    return { amount: `Top up ${inr(t.amount)} more`, reason: `to cover your next match${played}` }
   }
   const covers = t.matches === 1 ? 'this match' : `your ${t.matches} selected matches`
   const played = t.pendingFees > 0 ? ` (includes ${inr(t.pendingFees)} not yet debited for matches played)` : ''

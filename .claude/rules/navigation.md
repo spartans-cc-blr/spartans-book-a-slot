@@ -411,7 +411,7 @@ but the availability slot"** — so `SelectedMatchCard` now mirrors
   fee before the next card's projection is computed, so a player selected
   for two upcoming matches sees each card's "after this match" balance
   correctly account for the one before it. A recommended top-up line follows
-  on the nearest charged match (`features/fee-reminders.md` §10).
+  on one charged match (`features/fee-reminders.md` §10).
 - Full squad list sorted alphabetically with C/VC/WK badges, same
   name-linking fallback chain `FixturesCard`'s own squad grid uses:
   `/players/[id]/stats` if the row resolves to a Hub player, else
