@@ -22,6 +22,7 @@
 
 'use client'
 
+import { topUpMessage, type WalletTopUp } from '@/lib/walletTopUp'
 import { Expand } from '@/components/ui/Expand'
 import { useState } from 'react'
 import { JerseyIcon } from '@/components/ui/JerseyIcon'
@@ -102,6 +103,7 @@ export type SelectedMatch = {
   feePerPlayer: number | null
   isLoggedInPlayerExempt: boolean
   loggedInWalletBalance: number | null
+  walletTopUp?: WalletTopUp | null
 }
 
 export function SelectedMatchCard({ match, viewerPlayerId }: { match: SelectedMatch; viewerPlayerId: string }) {
@@ -245,6 +247,12 @@ export function SelectedMatchCard({ match, viewerPlayerId }: { match: SelectedMa
             <span style={{ color: t.faintText, marginLeft: '4px' }}>
               (currently ₹{match.loggedInWalletBalance} · −₹{match.feePerPlayer})
             </span>
+            {match.walletTopUp && (
+              <div className="mt-1">
+                💳 <span style={{ color: t.feeAmount, fontWeight: 700 }}>{topUpMessage(match.walletTopUp).amount}</span>{' '}
+                {topUpMessage(match.walletTopUp).reason}
+              </div>
+            )}
           </div>
         )}
 

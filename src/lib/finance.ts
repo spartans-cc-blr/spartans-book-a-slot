@@ -2,13 +2,14 @@
 // definitions are in financeCore.ts (client-safe). See
 // features/finance-balance-sheet.md.
 
+import { unstable_cache } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase'
 import { istToday } from '@/lib/matchCompletion'
 import {
   buildBalanceSheet, istYear, FINANCE_CUTOVER_DATE, FINANCE_CUTOVER_YEAR,
   type BalanceSheet,
 } from '@/lib/financeCore'
-import { buildFinanceCharts, type FinanceCharts } from '@/lib/financeCharts'
+import { averageMatchFee, buildFinanceCharts, SHEET_AVERAGE_FEE, type FinanceCharts } from '@/lib/financeCharts'
 
 export * from '@/lib/financeCore'
 
@@ -147,12 +148,41 @@ export async function getFinanceAdminData() {
   return loadBalanceSheet(createServiceClient())
 }
 
+// Every match-fee debit since the start of last year, by match date.
+async function fetchMatchFeeDebits(db: Db, today: string) {
+  const lastYear = Number(today.slice(0, 4)) - 1
+  // booking_id is only ever set on match-fee rows.
+  const debits = await fetchAll<any>((f, t) =>
+    db.from('wallet_transactions')
+      .select('amount, created_at, booking:bookings(game_date)')
+      .eq('type', 'debit').is('deleted_at', null).not('booking_id', 'is', null)
+      .gte('created_at', `${lastYear}-01-01T00:00:00+05:30`)
+      .order('created_at').order('id').range(f, t))
+  return debits.map(d => ({ matchDate: (d.booking?.game_date ?? d.created_at) as string, amount: Number(d.amount) }))
+}
+
+// The finance PDF's "minimum recommended top-up", for the match cards. Cached
+// for an hour, since it is one club-wide figure read on every Home and
+// Fixtures view. A club average only, never a player's own figure.
+const cachedAverageMatchFee = unstable_cache(async () => {
+  const today = istToday()
+  return averageMatchFee(today, await fetchMatchFeeDebits(createServiceClient(), today)).averageFee
+}, ['average-match-fee'], { revalidate: 3600 })
+
+export async function getAverageMatchFee(): Promise<number> {
+  try {
+    return (await cachedAverageMatchFee()) || SHEET_AVERAGE_FEE
+  } catch (err) {
+    console.error('[finance] average match fee lookup failed', err)
+    return SHEET_AVERAGE_FEE
+  }
+}
+
 // Chart data for the PDF (admin only). `entries` are the manual entries already
 // loaded by getFinanceAdminData().
 export async function getFinanceCharts(entries: FinanceEntryRow[]): Promise<FinanceCharts> {
   const db = createServiceClient()
   const today = istToday()
-  const lastYear = Number(today.slice(0, 4)) - 1
   const [payments, players, debits] = await Promise.all([
     fetchAll<any>((f, t) =>
       db.from('organiser_payments')
@@ -161,13 +191,7 @@ export async function getFinanceCharts(entries: FinanceEntryRow[]): Promise<Fina
         .order('match_date').order('booking_id').range(f, t)),
     fetchAll<{ wallet_balance: number | null }>((f, t) =>
       db.from('players').select('wallet_balance').eq('status', 'active').order('id').range(f, t)),
-    // booking_id is only ever set on match-fee rows.
-    fetchAll<any>((f, t) =>
-      db.from('wallet_transactions')
-        .select('amount, created_at, booking:bookings(game_date)')
-        .eq('type', 'debit').is('deleted_at', null).not('booking_id', 'is', null)
-        .gte('created_at', `${lastYear}-01-01T00:00:00+05:30`)
-        .order('created_at').order('id').range(f, t)),
+    fetchMatchFeeDebits(db, today),
   ])
   return buildFinanceCharts({
     today,
@@ -178,10 +202,7 @@ export async function getFinanceCharts(entries: FinanceEntryRow[]): Promise<Fina
     })),
     otherFees: entries.filter(e => e.line_key === 'match_fees_paid').map(e => ({ date: e.entry_date, amount: Number(e.amount) })),
     activeBalances: players.map(p => Number(p.wallet_balance ?? 0)),
-    matchFeeDebits: debits.map(d => ({
-      matchDate: d.booking?.game_date ?? d.created_at,
-      amount: Number(d.amount),
-    })),
+    matchFeeDebits: debits,
   })
 }
 

@@ -50,6 +50,23 @@ export interface FinanceChartsInput {
   matchFeeDebits: { matchDate: string; amount: number }[]                  // per player per match, from last year on
 }
 
+type MatchFeeDebits = FinanceChartsInput['matchFeeDebits']
+
+// Club average charged per player per match. Also the amount the match card
+// keeps in reserve (walletTopUp.ts), so the PDF and the card agree.
+export function averageMatchFee(today: string, debits: MatchFeeDebits): { averageFee: number; feeYear: number } {
+  const year = Number(today.slice(0, 4))
+  const feesIn = (y: number) =>
+    debits.filter(d => d.amount > 0 && Number(d.matchDate.slice(0, 4)) === y).map(d => d.amount)
+  const averageOf = (y: number): number => {
+    if (y === SHEET_YEAR) return SHEET_AVERAGE_FEE
+    const fees = feesIn(y)
+    return fees.length ? Math.round(fees.reduce((a, b) => a + b, 0) / fees.length) : 0
+  }
+  const feeYear = year === SHEET_YEAR || feesIn(year).length >= MIN_CHARGES_FOR_AVERAGE ? year : year - 1
+  return { averageFee: averageOf(feeYear), feeYear }
+}
+
 export function buildFinanceCharts(input: FinanceChartsInput): FinanceCharts {
   const year = Number(input.today.slice(0, 4))
   const month = Number(input.today.slice(5, 7))
@@ -83,15 +100,7 @@ export function buildFinanceCharts(input: FinanceChartsInput): FinanceCharts {
   const enough = year === SHEET_YEAR || thisYear.reduce((n, g) => n + g.games, 0) >= MIN_GAMES_FOR_GROUNDS
   const groundYear = enough ? year : year - 1
 
-  const feesIn = (y: number) =>
-    input.matchFeeDebits.filter(d => d.amount > 0 && Number(d.matchDate.slice(0, 4)) === y).map(d => d.amount)
-  const averageOf = (y: number): number => {
-    if (y === SHEET_YEAR) return SHEET_AVERAGE_FEE
-    const fees = feesIn(y)
-    return fees.length ? Math.round(fees.reduce((a, b) => a + b, 0) / fees.length) : 0
-  }
-  const feeYear = year === SHEET_YEAR || feesIn(year).length >= MIN_CHARGES_FOR_AVERAGE ? year : year - 1
-  const averageFee = averageOf(feeYear)
+  const { averageFee, feeYear } = averageMatchFee(input.today, input.matchFeeDebits)
   const balances = input.activeBalances
 
   return {
