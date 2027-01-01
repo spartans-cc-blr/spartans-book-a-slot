@@ -19,7 +19,7 @@ N was deliberately removed during development. Blank (no response) is the new eq
 | Code | Colour | Meaning | Scope of constraint |
 |---|---|---|---|
 | **Y** | Green | Available for this game | None |
-| **E** | Blue | Available for either game today — captain picks one | Same day |
+| **E** | Blue | Available for either game today — captain picks one. Not selectable when the day has only one game (§4) | Same day |
 | **O** | Gold | Available for one game only this entire weekend | Whole weekend |
 | **L** | Purple | On leave — not available | None (independent) |
 | *(blank)* | — | No response yet | — |
@@ -92,7 +92,15 @@ Games sharing the same group key share a `FixturesWeekendGroup` instance with a 
 | E on game A (Sat) | Y or E on game B (Sun) | Different day | ✅ Allowed |
 | E on game A | E on game B (same day) | Same day | ✅ Allowed |
 | O on game A | O on game B | Whole weekend | ✅ Allowed |
+| Only one confirmed game that day | E | Same day | ❌ Blocked |
 | Anything | L | Any | ✅ Always allowed |
+
+**E on a single-game day (added January 2027).** E means "either game today", so with one game it only confused players choosing between E and O. `src/lib/singleGameDay.ts` holds the rule:
+
+- Counts every confirmed booking on the date, weekdays included, even a game already finished that day. Reservations don't count.
+- Worked out on the server and passed down as `singleGameDay`, because `/fixtures/[id]` loads only one game. `POST /api/player-availability` also refuses E with a 400, for everyone including captains.
+- Saved E answers are never changed. An existing E stays highlighted and can be tapped off. If a second game is confirmed, E becomes selectable again; if a day drops to one game, E answers stay and captains can still pick those players.
+- The captain's "Add player" panel (`/api/captain-availability`) is not restricted, like the other rules here.
 
 **L is never blocked and never blocks anything.** It is an independent per-game leave declaration.
 
@@ -819,6 +827,7 @@ GC/admin only**.
 | `src/components/fixtures/FixturesCard.tsx` | Match card display; organiser contact row for captain/VC/GC/admin (§10.4); squad section uses `is_match_captain`, `is_vc`, `is_wk` from squad row; theme-aware via `useTheme()` — no longer permanently dark (§10.3) |
 | `src/app/api/player-availability/route.ts` | Self-update API — GET, POST, DELETE; explicit SELECT(`id, response`) → INSERT/UPDATE; auto-reactivation; audit log; knockout-only eligibility guard on POST (`features/knockout-day-protection.md` §6) |
 | `src/lib/knockoutEligibility.ts` | Knockout-only availability eligibility — `getEligibleTournamentIdsForPlayer()`, `isEligibleForKnockoutTournament()`, `KNOCKOUT_INELIGIBLE_MESSAGE`; see `features/knockout-day-protection.md` §6 |
+| `src/lib/singleGameDay.ts` | Blocks E when a day has one confirmed game — `singleGameDates()`, `isSingleGameDay()`, `SINGLE_GAME_DAY_MESSAGE` (§4) |
 | `src/app/api/captain-availability/route.ts` | Captain proxy API — POST (set availability on behalf of player); GET (audit log fetch) |
 | `src/app/captains-corner/page.tsx` | Captain-only server page — fetches all data; renders `CaptainsCornerGrid` per week |
 | `src/components/captains/CaptainsCornerGrid.tsx` | Per Slot + Matrix views; `SlotCard` squad selection; `AddPlayerPanel` proxy flow; `liveAvailMap` for proxy-add reflection; `allSelected` + `liveSquadMap` for cross-slot `takenElsewhere()` blocking; `isoWeekKey()` for cross-week bleed prevention |

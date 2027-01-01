@@ -37,6 +37,7 @@ interface BookingEntry {
   slotLocked:      boolean
   squadAnnounced:  boolean
   knockoutIneligible?: boolean
+  singleGameDay?: boolean
 }
 
 interface Props {
@@ -176,6 +177,7 @@ export function FixturesWeekendGroup({
             slotLocked={b.slotLocked}
             squadAnnounced={b.squadAnnounced}
             knockoutIneligible={b.knockoutIneligible}
+            singleGameDay={b.singleGameDay}
           />
 )}
         </div>
