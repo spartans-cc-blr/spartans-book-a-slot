@@ -1,7 +1,7 @@
 'use client'
 // A player's 2026 as a swipeable deck. Each card is a canvas drawn by
-// playerYearDraw.ts, and sharing sends that same drawing as a PNG sized for an
-// Instagram story. See .claude/rules/features/player-year-in-review.md.
+// playerYearDraw.ts, and sharing sends that same card on its own, as a short
+// video of its animation or as a picture, both sized for an Instagram story. See .claude/rules/features/player-year-in-review.md.
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { Cinzel, Rajdhani } from 'next/font/google'
@@ -9,7 +9,8 @@ import { BackButton } from '@/components/ui/BackButton'
 import { throwConfetti, useCardDeck } from '@/components/records/useCardDeck'
 import { prefersReducedMotion } from '@/lib/motion'
 import type { PlayerYear, YearCard } from '@/lib/playerYearCore'
-import { CARD_H, CARD_W, TONES, cardText, drawYearCard, type CardAssets } from '@/lib/playerYearDraw'
+import { CARD_H, CARD_W, ENTER_MS, SETTLED_MS, TONES, cardText, drawYearCard, type CardAssets } from '@/lib/playerYearDraw'
+import { CONFETTI_DELAY_MS, canMakeVideo, makeCardVideo } from '@/lib/playerYearVideo'
 import deckStyles from '@/components/records/YearReviewDeck.module.css'
 import s from './PlayerYearDeck.module.css'
 
@@ -18,7 +19,9 @@ import s from './PlayerYearDeck.module.css'
 const cinzel = Cinzel({ subsets: ['latin'], weight: '900', preload: false })
 const rajdhani = Rajdhani({ subsets: ['latin'], weight: ['600', '700'], preload: false })
 
-const ENTER_MS = 1900
+const VIDEO_LIMIT_MS = 30_000
+
+type Format = 'video' | 'picture'
 
 async function loadAssets(): Promise<CardAssets> {
   const display = cinzel.style.fontFamily, body = rajdhani.style.fontFamily
@@ -66,15 +69,17 @@ function isPlaceholder(c: HTMLCanvasElement): boolean {
   return same / n > 0.9   // letters measure 0.95 and up, real pictures 0.8 and down
 }
 
-function toFile(year: PlayerYear, card: YearCard, assets: CardAssets): Promise<File | null> {
+const fileName = (year: PlayerYear, card: YearCard, ext: string) =>
+  `${year.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'player'}-2026-${card.kind}.${ext}`
+
+function toPicture(year: PlayerYear, card: YearCard, assets: CardAssets): Promise<File | null> {
   const c = document.createElement('canvas')
   c.width = CARD_W
   c.height = CARD_H
   const ctx = c.getContext('2d')
   if (!ctx) return Promise.resolve(null)
   drawYearCard(ctx, year, card, assets)
-  const slug = year.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'player'
-  return new Promise(done => c.toBlob(b => done(b && new File([b], `${slug}-2026-${card.kind}.png`, { type: 'image/png' })), 'image/png'))
+  return new Promise(done => c.toBlob(b => done(b && new File([b], fileName(year, card, 'png'), { type: 'image/png' })), 'image/png'))
 }
 
 function save(file: File) {
@@ -88,18 +93,20 @@ function save(file: File) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
+interface Made { card: number; format: Format; file: File }
+
 function CardCanvas({ year, card, assets, on }: { year: PlayerYear; card: YearCard; assets: CardAssets | null; on: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const ctx = ref.current?.getContext('2d')
     if (!ctx || !assets) return
-    if (!on || prefersReducedMotion()) { drawYearCard(ctx, year, card, assets, on ? 1 : 0); return }
+    if (!on || prefersReducedMotion()) { drawYearCard(ctx, year, card, assets, on ? undefined : 0); return }
     let raf = 0, start = 0
     const step = (t: number) => {
       start ||= t
-      const p = Math.min(1, (t - start) / ENTER_MS)
-      drawYearCard(ctx, year, card, assets, p)
-      if (p < 1) raf = requestAnimationFrame(step)
+      const ms = t - start
+      drawYearCard(ctx, year, card, assets, ms)
+      if (ms < SETTLED_MS) raf = requestAnimationFrame(step)
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
@@ -118,16 +125,23 @@ export function PlayerYearDeck({ year, playerId, photoUrl, isOwn }: { year: Play
   const titleAssets = useMemo(() => assets && { ...assets, photo }, [assets, photo])
   const cardAssets = cur === last ? titleAssets : assets
   const [canShare, setCanShare] = useState(false)
-  const [file, setFile] = useState<{ card: number; file: File } | null>(null)
+  const [format, setFormat] = useState<Format>('picture')
+  const [videoOk, setVideoOk] = useState(false)
+  const [made, setMade] = useState<Made | null>(null)
   const [failed, setFailed] = useState(false)
+  const videos = useRef(new Map<YearCard, { assets: CardAssets; file: File }>())
   const confetti = useRef<HTMLCanvasElement>(null)
-  const ready = file?.card === cur ? file.file : null
+  const ready = made?.card === cur && made.format === format ? made.file : null
 
   useEffect(() => {
     loadAssets().then(setAssets)
     try {
       setCanShare(!!navigator.canShare?.({ files: [new File([''], 'x.png', { type: 'image/png' })] }))
     } catch { /* no file sharing here: Save stays */ }
+    canMakeVideo().then(ok => {
+      setVideoOk(ok)
+      if (ok && !prefersReducedMotion()) setFormat('video')
+    })
   }, [])
 
   useEffect(() => {
@@ -154,27 +168,48 @@ export function PlayerYearDeck({ year, playerId, photoUrl, isOwn }: { year: Play
     }
   }
 
-  // The image is made as soon as its card settles, not on the tap: iPhones
-  // refuse to open the share sheet if the tap has to wait for work first.
+  // The file is made when its card settles, not on the tap: iPhones refuse to
+  // open the share sheet if the tap has to wait for work first. A video waits
+  // for the entrance to finish, so encoding can't make it stutter; only the swords' second glint may share
+  // the time, because waiting for that too would hold Share back by 3 seconds.
   useEffect(() => {
     if (!cardAssets) return
-    let live = true
+    const card = year.cards[cur], stop = new AbortController()
     setFailed(false)
-    setFile(null)
+    const done = (file: File) => { if (!stop.signal.aborted) setMade({ card: cur, format, file }) }
+    const kept = videos.current.get(card)
+    if (format === 'video' && kept?.assets === cardAssets) { done(kept.file); return }
     const t = setTimeout(async () => {
-      const f = await toFile(year, year.cards[cur], cardAssets).catch(() => null)
-      if (!live) return
-      if (f) setFile({ card: cur, file: f })
-      else setFailed(true)
-    }, 250)
-    return () => { live = false; clearTimeout(t) }
-  }, [cardAssets, cur, year])
+      try {
+        if (format === 'picture') {
+          const file = await toPicture(year, card, cardAssets)
+          if (!file) throw new Error('no picture')
+          return done(file)
+        }
+        const blob = await Promise.race([
+          makeCardVideo(year, card, cardAssets, stop.signal),
+          new Promise<never>((_, no) => setTimeout(() => no(new Error('encoder stalled')), VIDEO_LIMIT_MS)),
+        ])
+        if (!blob) return
+        const file = new File([blob], fileName(year, card, 'mp4'), { type: 'video/mp4' })
+        videos.current.set(card, { assets: cardAssets, file })
+        done(file)
+      } catch (err) {
+        console.error('[player-year] could not make the', format, err)
+        if (stop.signal.aborted) return
+        // A phone that says it can encode and then can't: use pictures from here on.
+        if (format === 'video') { setVideoOk(false); setFormat('picture') }
+        else setFailed(true)
+      }
+    }, format === 'video' ? ENTER_MS + 200 : 250)
+    return () => { stop.abort(); clearTimeout(t) }
+  }, [cardAssets, cur, year, format])
 
   // Confetti for the title card, the last one.
   useEffect(() => {
     if (!assets || cur !== last) return
     let stop = () => {}
-    const t = setTimeout(() => { if (confetti.current) stop = throwConfetti(confetti.current) }, 700)
+    const t = setTimeout(() => { if (confetti.current) stop = throwConfetti(confetti.current) }, CONFETTI_DELAY_MS)
     return () => { clearTimeout(t); stop() }
   }, [assets, cur, last])
 
@@ -202,21 +237,30 @@ export function PlayerYearDeck({ year, playerId, photoUrl, isOwn }: { year: Play
           </section>
         ))}
       </div>
-      {isOwn && cur === last && (
-        <label className={s.photo}>
-          {photoFailed ? 'Try another photo' : photo ? 'Change photo' : 'Add your photo'}
-          <input type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
-        </label>
-      )}
+      <div className={s.tools}>
+        {isOwn && cur === last && (
+          <label className={s.photo}>
+            {photoFailed ? 'Try another' : photo ? 'Change photo' : 'Add photo'}
+            <input type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
+          </label>
+        )}
+        {videoOk && (
+          <div className={s.format} role="group" aria-label="Share as">
+            {(['video', 'picture'] as const).map(f => (
+              <button key={f} type="button" aria-pressed={format === f} onClick={() => setFormat(f)}>{f === 'video' ? 'Video' : 'Picture'}</button>
+            ))}
+          </div>
+        )}
+      </div>
       <canvas ref={confetti} className={deckStyles.confetti} aria-hidden="true" />
 
       <nav className={deckStyles.nav} aria-label="Cards">
         <button type="button" className={s.step} disabled={cur === 0} onClick={() => go(cur - 1)}>Back</button>
         {failed
-          ? <span role="alert">Image failed. Swipe away and back.</span>
+          ? <span role="alert">Picture failed. Swipe away and back.</span>
           : <>
-              {canShare && <button type="button" className={s.share} disabled={!ready} onClick={share}>Share</button>}
-              <button type="button" className={canShare ? undefined : s.share} disabled={!ready} onClick={() => ready && save(ready)}>{canShare ? 'Save' : 'Save image'}</button>
+              {canShare && <button type="button" className={s.share} disabled={!ready} onClick={share}>{ready ? 'Share' : 'Preparing…'}</button>}
+              <button type="button" className={canShare ? undefined : s.share} disabled={!ready} onClick={() => ready && save(ready)}>{canShare ? 'Save' : ready ? `Save ${format}` : 'Preparing…'}</button>
             </>}
         {cur === last
           ? <button type="button" className={s.step} onClick={() => go(0)}>Replay</button>

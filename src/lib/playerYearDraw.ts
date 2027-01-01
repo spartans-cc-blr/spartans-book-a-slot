@@ -1,17 +1,19 @@
 // Draws a player's 2026 card on a 1080 x 1920 canvas (an Instagram story). The
 // deck on screen and the shared image are this same drawing, so what a player
-// sees is exactly what they post. `p` runs 0 to 1 for the entrance; 1 is the
-// finished card. See .claude/rules/features/player-year-in-review.md.
+// sees is exactly what they post. `ms` is the time since the card appeared;
+// leave it out for the finished card. See .claude/rules/features/player-year-in-review.md.
 
 import type { PlayerYear, Row, YearCard } from '@/lib/playerYearCore'
 
 export const CARD_W = 1080
 export const CARD_H = 1920
+export const ENTER_MS = 1900       // everything has arrived
+export const SETTLED_MS = 4500     // and the swords have stopped glinting
 
 export interface CardAssets {
   display: string                  // Cinzel family name (next/font renames it)
   body: string                     // Rajdhani family name
-  crest: CanvasImageSource | null
+  crest: CanvasImageSource | null  // icon-512.png: the sword outline below is traced on it
   photo?: CanvasImageSource | null  // square; takes the crest's place on the title card
 }
 
@@ -102,6 +104,69 @@ function rays(ctx: Ctx, cx: number, cy: number, p: number) {
     ctx.beginPath(); ctx.moveTo(0, 0)
     ctx.arc(0, 0, 2300, (i * 18 * Math.PI) / 180, ((i * 18 + 9) * Math.PI) / 180)
     ctx.closePath(); ctx.fill()
+  }
+  ctx.restore()
+}
+
+// ---- The crest, with light running along both swords. ----
+
+// The left blade on the 512 px crest, tip first. The right one mirrors it.
+const BLADE = [[3, 108], [50, 140], [100, 163], [142, 165], [125, 200], [112, 240], [60, 200], [22, 150]]
+const GLINTS = [900, 3000], SWEEP_MS = 550, STAR_MS = 600
+
+/** Where the light is: `at` runs hilt (0) to tip (1). It settles into a still gleam for the picture. */
+function glint(ms: number): { at: number; light: number; star: number } {
+  for (const start of GLINTS) {
+    const u = ms - start
+    if (u < 0 || u > SWEEP_MS - 100 + STAR_MS) continue
+    return { at: u / SWEEP_MS, light: u < SWEEP_MS ? 1 : 0, star: Math.sin(Math.PI * clamp((u - SWEEP_MS + 100) / STAR_MS)) }
+  }
+  const rest = ms === Infinity ? 1 : clamp((ms - 4060) / (SETTLED_MS - 4060))
+  return { at: 0.5, light: rest * 0.7, star: rest * 0.75 }
+}
+
+function drawCrest(ctx: Ctx, crest: CanvasImageSource, cx: number, cy: number, size: number, ms: number) {
+  const { at, light, star } = glint(ms), alpha = ctx.globalAlpha
+  ctx.save()
+  ctx.translate(cx - size / 2, cy - size / 2)
+  ctx.scale(size / 512, size / 512)
+  ctx.drawImage(crest, 0, 0, 512, 512)
+  for (const side of [1, -1]) {
+    ctx.save()
+    if (side < 0) { ctx.translate(507, 0); ctx.scale(-1, 1) }
+    if (light > 0) {
+      ctx.save()
+      ctx.beginPath()
+      BLADE.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+      ctx.closePath(); ctx.clip()
+      const x = 165 - at * 190, y = 190 - at * 100            // travels along the blade
+      const g = ctx.createLinearGradient(x - 34, y - 20, x + 34, y + 20)
+      g.addColorStop(0, 'rgba(255,255,255,0)')
+      g.addColorStop(0.5, 'rgba(255,255,255,0.95)')
+      g.addColorStop(1, 'rgba(255,255,255,0)')
+      ctx.globalAlpha = alpha * light
+      ctx.fillStyle = g
+      ctx.fillRect(-10, 90, 170, 170)
+      ctx.restore()
+    }
+    if (star > 0) {
+      ctx.globalAlpha = alpha * star
+      ctx.translate(8, 112)
+      const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, 52)
+      halo.addColorStop(0, 'rgba(255,244,200,0.75)')
+      halo.addColorStop(1, 'rgba(255,244,200,0)')
+      ctx.fillStyle = halo
+      ctx.beginPath(); ctx.arc(0, 0, 52, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#fff'
+      const long = 62 * (0.5 + star / 2), waist = 6
+      ctx.beginPath()
+      for (let i = 0; i < 8; i++) {
+        const q = i % 2 ? waist : long, t = (i * Math.PI) / 4
+        ctx.lineTo(Math.cos(t) * q, Math.sin(t) * q)
+      }
+      ctx.closePath(); ctx.fill()
+    }
+    ctx.restore()
   }
   ctx.restore()
 }
@@ -259,7 +324,7 @@ function artField(ctx: Ctx, c: Extract<YearCard, { kind: 'field' }>, top: number
   }
 }
 
-function artMates(ctx: Ctx, a: CardAssets, c: Extract<YearCard, { kind: 'mates' }>, top: number, h: number, accent: string, p: number) {
+function artMates(ctx: Ctx, a: CardAssets, name: string, c: Extract<YearCard, { kind: 'mates' }>, top: number, h: number, accent: string, p: number) {
   // You in the middle. Teammates you played with most are closest and largest.
   const cx = CARD_W / 2, cy = top + h / 2, n = c.together.length, max = Math.max(...c.together)
   const inner = 120, outerX = W / 2 - 24, outerY = h / 2 - 20
@@ -275,7 +340,12 @@ function artMates(ctx: Ctx, a: CardAssets, c: Extract<YearCard, { kind: 'mates' 
   })
   ctx.fillStyle = INK
   ctx.beginPath(); ctx.arc(cx, cy, 84, 0, Math.PI * 2); ctx.fill()
-  if (a.crest) ctx.drawImage(a.crest, cx - 56, cy - 56, 112, 112)
+  const words = name.trim().split(/\s+/)
+  ctx.fillStyle = accent
+  ctx.textAlign = 'center'
+  const initials = (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase()
+  const size = fitFont(ctx, initials, 900, 76, a.display, 124)
+  ctx.fillText(initials, cx, cy + size * 0.35)
 }
 
 // ---- The whole card ----
@@ -285,7 +355,8 @@ export function cardText(c: YearCard): string {
   return [head, ...c.rows.map(([l, v]) => `${l}: ${v}`)].join('. ')
 }
 
-export function drawYearCard(ctx: Ctx, year: PlayerYear, c: YearCard, a: CardAssets, p = 1) {
+export function drawYearCard(ctx: Ctx, year: PlayerYear, c: YearCard, a: CardAssets, ms = Infinity) {
+  const p = clamp(ms / ENTER_MS)
   const { bg, accent } = TONES[c.kind]
   ctx.save()
   ctx.textBaseline = 'alphabetic'
@@ -295,12 +366,13 @@ export function drawYearCard(ctx: Ctx, year: PlayerYear, c: YearCard, a: CardAss
   const shift = c.kind === 'title' ? Math.max(0, 6 - c.rows.length) * 30 : 0
   rays(ctx, CARD_W / 2, c.kind === 'title' ? 580 + shift : 1040, p)
 
-  // Name, with the crest and shirt number on the right.
+  // Name, with the crest on the right.
+  const bigCrest = c.kind === 'title' && !a.photo
   ctx.textAlign = 'left'
   ctx.fillStyle = CREAM
-  fitFont(ctx, year.name, 700, 62, a.body, W - 130)
+  fitFont(ctx, year.name, 700, 62, a.body, W - (bigCrest ? 0 : 235))
   ctx.fillText(year.name, L, NAME_Y)
-  if (a.crest && (c.kind !== 'title' || a.photo)) ctx.drawImage(a.crest, R - 96, NAME_Y - 72, 96, 96)
+  if (a.crest && !bigCrest) drawCrest(ctx, a.crest, R - 97, NAME_Y, 220, ms)
 
   const rowsTop = drawRows(ctx, a, c.rows, accent, p,
     c.kind === 'field' ? c.rows.map(([l]) => (l === 'Catches' ? FIELD_COLOURS.catches : l === 'Run-outs' ? FIELD_COLOURS.runOuts : FIELD_COLOURS.stumpings))
@@ -318,9 +390,9 @@ export function drawYearCard(ctx: Ctx, year: PlayerYear, c: YearCard, a: CardAss
       ctx.drawImage(a.photo, cx - r, cy - r, r * 2, r * 2)
       ctx.restore()
     } else if (a.crest) {
-      const size = 400 * (0.7 + 0.3 * s)
+      const size = 480 * (0.7 + 0.3 * s)
       ctx.globalAlpha = s
-      ctx.drawImage(a.crest, CARD_W / 2 - size / 2, 580 + shift - size / 2, size, size)
+      drawCrest(ctx, a.crest, CARD_W / 2, 600 + shift, size, ms)
     }
     ctx.globalAlpha = ease((p - 0.3) / 0.25)
     ctx.textAlign = 'center'
@@ -337,12 +409,12 @@ export function drawYearCard(ctx: Ctx, year: PlayerYear, c: YearCard, a: CardAss
     if (c.kind === 'day') {
       ctx.fillStyle = accent
       const size = fitFont(ctx, 'The day to', 900, 150, a.display, W)
-      ctx.fillText('The day to', L, 480)
-      ctx.fillText('remember', L, 480 + size)
-      artTop = 700
+      ctx.fillText('The day to', L, 530)
+      ctx.fillText('remember', L, 530 + size)
+      artTop = 745
     } else {
       const final = c.figure.toLocaleString('en-IN')
-      const size = fitFont(ctx, final, 900, 330, a.display, W)   // sized for the final figure, so it never jumps
+      const size = fitFont(ctx, final, 900, 330, a.display, W - 210)   // sized for the final figure, so it never jumps
       ctx.fillStyle = accent
       ctx.fillText(Math.round(c.figure * ease(p / 0.6)).toLocaleString('en-IN'), L - size * 0.03, 620)
       ctx.fillStyle = CREAM
@@ -356,7 +428,7 @@ export function drawYearCard(ctx: Ctx, year: PlayerYear, c: YearCard, a: CardAss
     if (c.kind === 'bat') artBat(ctx, a, c, artTop, h, accent, p)
     if (c.kind === 'bowl') artBowl(ctx, c, artTop, h, accent, p)
     if (c.kind === 'field') artField(ctx, c, artTop, h, p)
-    if (c.kind === 'mates') artMates(ctx, a, c, artTop, h, accent, p)
+    if (c.kind === 'mates') artMates(ctx, a, year.name, c, artTop, h, accent, p)
   }
 
   ctx.textAlign = 'left'

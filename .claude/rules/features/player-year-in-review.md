@@ -6,7 +6,7 @@
 
 ## 1. Overview
 
-One player's 2026 as a swipeable deck of up to eight cards, each of which can be shared as a picture to Instagram or WhatsApp. The individual counterpart of the club's `/records/2026` (`year-in-review.md`).
+One player's 2026 as a swipeable deck of up to eight cards, each of which can be shared on its own, as a short video or a picture, to Instagram or WhatsApp. The individual counterpart of the club's `/records/2026` (`year-in-review.md`).
 
 **It must work for everyone, not only the table toppers.** A card, row or title appears only when it says something good. Nobody is ranked and no card compares players. Of the 80 players with a 2026 match, each gets at least three cards, including those who played once.
 
@@ -40,15 +40,29 @@ Confirmed 2026 bookings with a scorecard, practice games excluded, as on every s
 
 ## 4. Drawing and sharing
 
-- `drawYearCard()` (`src/lib/playerYearDraw.ts`) paints a 1080 × 1920 canvas. The deck and the shared PNG are the same drawing. Names and figures keep clear of the top and bottom 250 px, which Instagram covers.
-- **Share** opens the phone's share sheet with the image (`navigator.share` with a file). Where a browser can't share files only **Save image** shows. Instagram has no web link for posting, so the share sheet is the way in.
-- The image is made when a card settles, **not on the tap**: iOS refuses to open the share sheet if the tap first waits for work.
+- `drawYearCard()` (`src/lib/playerYearDraw.ts`) paints a 1080 × 1920 canvas. The deck, the shared PNG and the video are the same drawing at a given `ms` since the card appeared; leaving `ms` out gives the finished card. Names and figures keep clear of the top and bottom 250 px, which Instagram covers.
+- **Video / Picture** (top right) picks the format for **Share** and **Save**. Video is the default; under reduced motion it is Picture. Each file holds **one card**, never the whole deck.
+- **Share** opens the phone's share sheet with the file (`navigator.share`). Where a browser can't share files only **Save** shows. Instagram has no web link for posting, so the share sheet is the way in.
+- The file is made when a card settles, **not on the tap**: iOS refuses to open the share sheet if the tap first waits for work. Share reads "Preparing…" until then. Finished videos are kept for the visit.
+
+### Video
+
+`makeCardVideo()` (`src/lib/playerYearVideo.ts`) redraws the card's 5 seconds and encodes them on the phone: H.264 MP4, 720 × 1280, 30 fps, no sound, about 1 to 1.5 MB. It uses the browser's WebCodecs through `mediabunny`, loaded only on this page when a video is needed. Nothing is uploaded, so there is no server cost.
+
+The Video choice is hidden where the browser can't encode H.264. If encoding fails or stalls for 30 seconds, the deck falls back to pictures.
+
+### Logo
+
+The crest sits at the top right of every card, and large in the middle of the title card when there is no photo. Light runs along both swords twice (`drawCrest()`, `GLINTS`), then a small sparkle stays on each tip, which is what the picture shows. Drawing stops at `SETTLED_MS` to save battery. The blade outline (`BLADE`) is traced on `/icons/icon-512.png`: **retrace it if the logo changes.**
+
+### Fonts and accessibility
+
 - The cards load Cinzel and Rajdhani themselves. A canvas needs the generated `next/font` family name, and the site's `--font-cinzel` / `--font-rajdhani` are overridden by `:root` in `globals.css` with plain names that aren't loaded.
 - Canvases carry their full text as an `aria-label`. Reduced motion shows finished cards, without confetti.
 
 ### Photo
 
-The title card shows `players.photo_url` in place of the crest, in the shared image too. When built, 24 players had one saved, but 11 of those were placeholders (below). On their own deck a player without one gets their Google sign-in picture, and **Add your photo / Change photo** lets them pick another from the phone. That pick is drawn on the device only: it is never uploaded or saved, so it lasts for that visit. With no photo, one that fails to load, or Google's letter-on-a-plain-colour placeholder (`isPlaceholder()`), the crest stays.
+The title card shows `players.photo_url` in place of the crest, in the shared file too. When built, 24 players had one saved, but 11 of those were placeholders (below). On their own deck a player without one gets their Google sign-in picture, and **Add photo / Change photo** lets them pick another from the phone. That pick is drawn on the device only: it is never uploaded or saved, so it lasts for that visit. With no photo, one that fails to load, or Google's letter-on-a-plain-colour placeholder (`isPlaceholder()`), the crest stays.
 
 Saved photos are Google addresses ending in `=s96-c`. `photoSrc()` asks for 640 px and loads them through `/_next/image`, because a picture from another site would block the canvas from being exported.
 
@@ -59,6 +73,8 @@ Saved photos are Google addresses ending in `=s96-c`. `photoSrc()` asks for 640 
 | `src/lib/playerYearCore.ts` (+ `.test.ts`) | Which cards, rows and title; pure |
 | `src/lib/playerYear.ts` | The fetch, server-only |
 | `src/lib/playerYearDraw.ts` | Canvas drawing |
+| `src/lib/playerYearVideo.ts` | One card to an MP4 |
+| `src/lib/confetti.ts` | Confetti, shared by the screen, the video and the club deck |
 | `src/app/players/[id]/2026/page.tsx` (+ `loading.tsx`) | Auth guard, empty state |
 | `src/components/players/PlayerYearDeck.tsx` (+ `.module.css`) | Deck, share and save |
 | `src/components/records/useCardDeck.ts` | Scroll-snap deck and confetti, shared with the club deck |

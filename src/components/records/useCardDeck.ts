@@ -3,11 +3,10 @@
 // See .claude/rules/features/year-in-review.md.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createConfetti } from '@/lib/confetti'
 import { prefersReducedMotion } from '@/lib/motion'
 
-const COLOURS = ['#fbbf24', '#ffffff', '#ef4444', '#60a5fa', '#34d399']
-
-// One burst from both lower corners. Returns a stop function.
+// One burst, played at about 60 steps a second. Returns a stop function.
 export function throwConfetti(canvas: HTMLCanvasElement): () => void {
   const ctx = canvas.getContext('2d')
   if (!ctx || prefersReducedMotion()) return () => {}
@@ -16,32 +15,19 @@ export function throwConfetti(canvas: HTMLCanvasElement): () => void {
   canvas.width = w * dpr
   canvas.height = h * dpr
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  const bits = Array.from({ length: 130 }, (_, i) => ({
-    x: i % 2 ? 0 : w, y: h * 0.75,
-    vx: (i % 2 ? 1 : -1) * (2 + Math.random() * w / 75), vy: -(7 + Math.random() * h / 62),
-    spin: Math.random() * 6, size: 6 + Math.random() * 7, colour: COLOURS[i % COLOURS.length],
-  }))
-  let frame = 0, last = 0, raf = 0
-  const draw = (t: number) => {
-    if (t - last >= 15) {   // cap near 60 steps a second on 120Hz screens
+  const confetti = createConfetti(w, h)
+  let last = 0, raf = 0
+  const frame = (t: number) => {
+    if (t - last >= 15) {   // the cap matters on 120Hz screens
       last = t
-      frame++
+      confetti.step()
       ctx.clearRect(0, 0, w, h)
-      for (const b of bits) {
-        b.x += b.vx; b.y += b.vy; b.vy += 0.32; b.vx *= 0.985; b.spin += 0.14
-        ctx.save()
-        ctx.translate(b.x, b.y)
-        ctx.rotate(b.spin)
-        ctx.scale(1, Math.cos(b.spin * 2))
-        ctx.fillStyle = b.colour
-        ctx.fillRect(-b.size / 2, -b.size / 4, b.size, b.size / 2)
-        ctx.restore()
-      }
+      confetti.draw(ctx)
     }
-    if (frame < 190) raf = requestAnimationFrame(draw)
+    if (!confetti.done()) raf = requestAnimationFrame(frame)
     else ctx.clearRect(0, 0, w, h)
   }
-  raf = requestAnimationFrame(draw)
+  raf = requestAnimationFrame(frame)
   return () => { cancelAnimationFrame(raf); ctx.clearRect(0, 0, w, h) }
 }
 
