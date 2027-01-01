@@ -189,7 +189,7 @@ Under "Your wallet after this match", a selected player sees e.g. "💳 Top up �
 - **Amount** = all announced matches the player pays for + fees played but not yet debited (§9) + one match fee − balance, rounded up to ₹100. Nothing shows when that is zero or less.
 - **"One match fee" is the club average**, the finance PDF's "minimum recommended top-up" and "Ready to play" line (`averageMatchFee()` in `financeCharts.ts`; ₹624 until 2027 has 50 charges). Using this match's own fee would tell a player to top up when the PDF calls them ready. `getAverageMatchFee()` caches it for an hour and falls back to ₹624 if the lookup fails.
 - **Wording:** if the wallet already pays for the selected matches (and any fees not yet debited), the line asks only for the next one: "Top up ₹200 more to cover your next match" (`covered`). Otherwise it says "to cover this match and your next one".
-- **Several matches:** one total, on the nearest charged match only ("to cover your 2 selected matches and your next one"). A figure per card would invite players to add them up.
+- **Several matches:** one total, on one card only. If the wallet covers them all, that is the **last** match, whose "wallet after this match" figure explains the amount. If not, it is the match where the wallet runs out, so an early shortfall isn't missed ("to cover your 2 selected matches and your next one"). A figure per card would invite players to add them up.
 - A match that is both listed and fee-pending is counted once. Exempt matches are ignored.
 - The "wallet after this match" line is unchanged and still leaves out fees not yet debited; the top-up line names them when included.
 

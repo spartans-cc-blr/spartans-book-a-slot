@@ -216,7 +216,7 @@ export default async function FixturesPage() {
     }
   }
 
-  // Recommended top-up: one figure, on the nearest charged match. Only looked
+  // Recommended top-up: one figure, on one charged match. Only looked
   // up for a player with a selected match they pay for. See
   // features/fee-reminders.md §10.
   const chargedMatches = isPlayer && player?.playerId && loggedInWalletBalance !== null
