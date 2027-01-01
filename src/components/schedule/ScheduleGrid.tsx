@@ -121,7 +121,7 @@ export function ScheduleGrid({ playerView = false, adminMode = false }: { player
       <div className="flex items-center gap-3 bg-white dark:bg-ink-3 border border-[#D4C9B0] dark:border-ink-5 rounded p-3 mb-4">
         <button onClick={() => setCurrentWeek(w => Math.max(0, w - 1))}
           disabled={currentWeek === 0}
-          className="w-8 h-8 flex items-center justify-center border border-gold-dim text-amber-700 dark:text-gold rounded text-lg disabled:opacity-30 hover:bg-gold-dim transition-colors">
+          className="w-8 h-8 flex items-center justify-center border border-gold-dim text-amber-700 dark:text-gold rounded text-lg disabled:opacity-30 hover:bg-gold-dim hover:text-white dark:hover:text-white transition-colors">
           ‹
         </button>
         <div className="flex-1 min-w-0">
@@ -143,7 +143,7 @@ export function ScheduleGrid({ playerView = false, adminMode = false }: { player
         </div>
         <button onClick={() => setCurrentWeek(w => Math.min(weeks.length - 1, w + 1))}
           disabled={currentWeek === weeks.length - 1}
-          className="w-8 h-8 flex items-center justify-center border border-gold-dim text-amber-700 dark:text-gold rounded text-lg disabled:opacity-30 hover:bg-gold-dim transition-colors">
+          className="w-8 h-8 flex items-center justify-center border border-gold-dim text-amber-700 dark:text-gold rounded text-lg disabled:opacity-30 hover:bg-gold-dim hover:text-white dark:hover:text-white transition-colors">
           ›
         </button>
       </div>

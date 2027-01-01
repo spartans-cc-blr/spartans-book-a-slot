@@ -243,6 +243,14 @@ about 2:1). Light: `#B45309` with white. The pinned `theme="light"` variants
 use `#B45309` too. Month stepper arrows are slightly larger and less faded when
 disabled. Use these tokens for any new selected-state control.
 
+**Never put amber text on a `bg-gold-dim` fill (January 2027).** `gold-dim` and
+Tailwind's `amber-700` are both `#B45309`, so the selected label vanished in
+light mode on the `/admin/players` status tabs, and was barely readable on the
+mode and format toggles of the new/edit booking forms. All now use the
+`--fx-selected-*` tokens. Captains' Corner's Slot/Matrix toggle uses
+`dark:bg-gold dark:text-ink`, and round arrow buttons that fill with `gold-dim`
+on hover turn their arrow white.
+
 ### Neutral dark cards and a tighter Fixtures header (November 2026)
 
 The navy match-card family (`#1C2333` / `#111827`, border `#2D3748`, inner

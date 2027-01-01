@@ -270,7 +270,7 @@ export function LeaderboardFilters({ years, months, tournaments, grounds, year, 
                 onClick={goOlder}
                 disabled={!canGoOlder}
                 aria-label="Older month"
-                className="w-7 h-7 flex-shrink-0 flex items-center justify-center border border-[var(--stats-accent-dim)] dark:border-gold-dim text-[var(--stats-accent)] dark:text-gold rounded-full text-sm disabled:opacity-30 disabled:border-[var(--stats-card-border)] dark:disabled:border-ink-5 disabled:text-[var(--stats-text-faint)] dark:disabled:text-zinc-600 hover:bg-[var(--stats-accent-dim)] dark:hover:bg-gold-dim transition-colors">
+                className="w-7 h-7 flex-shrink-0 flex items-center justify-center border border-[var(--stats-accent-dim)] dark:border-gold-dim text-[var(--stats-accent)] dark:text-gold rounded-full text-sm disabled:opacity-30 disabled:border-[var(--stats-card-border)] dark:disabled:border-ink-5 disabled:text-[var(--stats-text-faint)] dark:disabled:text-zinc-600 hover:bg-[var(--stats-accent-dim)] dark:hover:bg-gold-dim hover:text-white dark:hover:text-white transition-colors">
                 ‹
               </button>
               <button
@@ -283,7 +283,7 @@ export function LeaderboardFilters({ years, months, tournaments, grounds, year, 
                 onClick={goNewer}
                 disabled={!canGoNewer}
                 aria-label="Newer month"
-                className="w-7 h-7 flex-shrink-0 flex items-center justify-center border border-[var(--stats-accent-dim)] dark:border-gold-dim text-[var(--stats-accent)] dark:text-gold rounded-full text-sm disabled:opacity-30 disabled:border-[var(--stats-card-border)] dark:disabled:border-ink-5 disabled:text-[var(--stats-text-faint)] dark:disabled:text-zinc-600 hover:bg-[var(--stats-accent-dim)] dark:hover:bg-gold-dim transition-colors">
+                className="w-7 h-7 flex-shrink-0 flex items-center justify-center border border-[var(--stats-accent-dim)] dark:border-gold-dim text-[var(--stats-accent)] dark:text-gold rounded-full text-sm disabled:opacity-30 disabled:border-[var(--stats-card-border)] dark:disabled:border-ink-5 disabled:text-[var(--stats-text-faint)] dark:disabled:text-zinc-600 hover:bg-[var(--stats-accent-dim)] dark:hover:bg-gold-dim hover:text-white dark:hover:text-white transition-colors">
                 ›
               </button>
             </div>

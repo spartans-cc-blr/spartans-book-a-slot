@@ -287,7 +287,7 @@ function AdminPastMatchesPanel({ onTotalCountChange }: { onTotalCountChange: (n:
               onClick={goOlderMonth}
               disabled={!canGoOlder}
               aria-label="Older month"
-              className="w-7 h-7 flex-shrink-0 flex items-center justify-center border border-gold-dim text-amber-700 dark:text-gold rounded-full text-sm disabled:opacity-30 disabled:border-[#D4C9B0] dark:disabled:border-ink-5 disabled:text-[#78716C] dark:disabled:text-zinc-600 hover:bg-gold-dim transition-colors">
+              className="w-7 h-7 flex-shrink-0 flex items-center justify-center border border-gold-dim text-amber-700 dark:text-gold rounded-full text-sm disabled:opacity-30 disabled:border-[#D4C9B0] dark:disabled:border-ink-5 disabled:text-[#78716C] dark:disabled:text-zinc-600 hover:bg-gold-dim hover:text-white dark:hover:text-white transition-colors">
               ‹
             </button>
             <button
@@ -300,7 +300,7 @@ function AdminPastMatchesPanel({ onTotalCountChange }: { onTotalCountChange: (n:
               onClick={goNewerMonth}
               disabled={!canGoNewer}
               aria-label="Newer month"
-              className="w-7 h-7 flex-shrink-0 flex items-center justify-center border border-gold-dim text-amber-700 dark:text-gold rounded-full text-sm disabled:opacity-30 disabled:border-[#D4C9B0] dark:disabled:border-ink-5 disabled:text-[#78716C] dark:disabled:text-zinc-600 hover:bg-gold-dim transition-colors">
+              className="w-7 h-7 flex-shrink-0 flex items-center justify-center border border-gold-dim text-amber-700 dark:text-gold rounded-full text-sm disabled:opacity-30 disabled:border-[#D4C9B0] dark:disabled:border-ink-5 disabled:text-[#78716C] dark:disabled:text-zinc-600 hover:bg-gold-dim hover:text-white dark:hover:text-white transition-colors">
               ›
             </button>
           </div>
