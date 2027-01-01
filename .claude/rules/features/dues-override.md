@@ -17,7 +17,7 @@ A player with a negative wallet balance can't mark their own availability. **All
 - Writers must use `duesOverrideColumns()`, which sets both columns. `dues_override_at` is not client-writable.
 - `GET` and `PATCH /api/players` return the current state as `dues_override`, and the edit form leaves the field out, so saving other details never renews it.
 
-**Deploy order:** apply the migration before deploying the code. `POST /api/player-availability` selects the new column and fails for everyone without it.
+**Deploy order:** apply the migration before deploying the code (applied to the live Hub project on 1 Jan 2027). `POST /api/player-availability` selects the new column and fails for everyone without it.
 
 ## 3. File map
 
