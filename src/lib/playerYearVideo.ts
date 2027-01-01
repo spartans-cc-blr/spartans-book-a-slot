@@ -9,7 +9,7 @@ import { CARD_H, CARD_W, SETTLED_MS, drawYearCard, type CardAssets } from '@/lib
 
 export const CONFETTI_DELAY_MS = 700
 const FPS = 30, SECONDS = 8           // as long as the sound
-const SOUND = '/sounds/player-card.m4a'   // made by scripts/card-sound/make.py
+export const SOUND = '/sounds/player-card.m4a'   // made by scripts/card-sound/make.py
 const W = 720, H = 1280, BITRATE = 4_000_000
 
 // Loaded on demand: only this page needs the MP4 writer.

@@ -7,8 +7,11 @@
 .root nav .share { background: #fbbf24; color: #1b1512; padding: 0 26px; }
 .root nav button:disabled { opacity: .4; }
 .tools { position: absolute; z-index: 6; top: calc(18px + env(safe-area-inset-top, 0px)); right: 12px; display: flex; gap: 8px; }
-.photo, .format button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 22px; background: #3a302b; font-size: 15px; font-weight: 700; cursor: pointer; }
+.photo, .sound, .format button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 22px; background: #3a302b; font-size: 15px; font-weight: 700; cursor: pointer; }
+.sound { gap: 6px; }
+.sound[aria-pressed='true'] { background: #fbbf24; color: #1b1512; }
 .photo:focus-within { outline: 3px solid #fbbf24; outline-offset: 3px; }
 .format { display: flex; border-radius: 22px; background: #3a302b; }
 .format button[aria-pressed='true'] { background: #f8f4ee; color: #1b1512; }
 .root nav .share { min-width: 116px; }
+@media (max-width: 380px) { .tools { gap: 5px; right: 8px; } .photo, .sound, .format button { padding: 0 10px; } .photo, .format button { font-size: 14px; } }
