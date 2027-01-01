@@ -3,7 +3,7 @@
 // playerYearDraw.ts, and sharing sends that same drawing as a PNG sized for an
 // Instagram story. See .claude/rules/features/player-year-in-review.md.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { Cinzel, Rajdhani } from 'next/font/google'
 import { BackButton } from '@/components/ui/BackButton'
 import { throwConfetti, useCardDeck } from '@/components/records/useCardDeck'
@@ -32,6 +32,27 @@ async function loadAssets(): Promise<CardAssets> {
     crest.decode().then(() => true, () => false),
   ])
   return { display, body, crest: ok ? crest : null }
+}
+
+// Google serves any size from the same address; ask for one that suits the
+// card. Going through the Hub's own image route keeps the canvas exportable.
+function photoSrc(url: string): string {
+  return `/_next/image?url=${encodeURIComponent(url.replace(/=s\d+(-c)?$/, '=s640-c'))}&w=640&q=85`
+}
+
+/** A square crop, a little above centre so a portrait keeps the face. */
+async function loadSquare(src: string): Promise<HTMLCanvasElement> {
+  const img = new Image()
+  img.src = src
+  await img.decode()
+  const side = Math.min(img.naturalWidth, img.naturalHeight), px = Math.min(side, 800)
+  const c = document.createElement('canvas')
+  c.width = c.height = px
+  const ctx = c.getContext('2d')
+  if (!ctx || !px) throw new Error('empty image')
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) * 0.3, side, side, 0, 0, px, px)
+  return c
 }
 
 function toFile(year: PlayerYear, card: YearCard, assets: CardAssets): Promise<File | null> {
@@ -75,10 +96,16 @@ function CardCanvas({ year, card, assets, on }: { year: PlayerYear; card: YearCa
   return <canvas ref={ref} width={CARD_W} height={CARD_H} className={s.card} role="img" aria-label={cardText(card)} style={{ background: TONES[card.kind].bg }} />
 }
 
-export function PlayerYearDeck({ year, playerId }: { year: PlayerYear; playerId: string }) {
+export function PlayerYearDeck({ year, playerId, photoUrl, isOwn }: { year: PlayerYear; playerId: string; photoUrl: string | null; isOwn: boolean }) {
   const last = year.cards.length - 1
   const { deck, cur, go } = useCardDeck(last)
   const [assets, setAssets] = useState<CardAssets | null>(null)
+  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null)
+  const [photoFailed, setPhotoFailed] = useState(false)
+  const picked = useRef(false)
+  // Only the title card has the photo, so a late photo redraws that card alone.
+  const titleAssets = useMemo(() => assets && { ...assets, photo }, [assets, photo])
+  const cardAssets = cur === last ? titleAssets : assets
   const [canShare, setCanShare] = useState(false)
   const [file, setFile] = useState<{ card: number; file: File } | null>(null)
   const [failed, setFailed] = useState(false)
@@ -92,20 +119,45 @@ export function PlayerYearDeck({ year, playerId }: { year: PlayerYear; playerId:
     } catch { /* no file sharing here: Save stays */ }
   }, [])
 
+  useEffect(() => {
+    if (!photoUrl) return
+    // No photo is fine: the title card keeps the crest.
+    loadSquare(photoSrc(photoUrl)).then(c => { if (!picked.current) setPhoto(c) }, () => {})
+  }, [photoUrl])
+
+  // The player's own pick is drawn on this device and never uploaded.
+  async function pickPhoto(e: ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    const url = URL.createObjectURL(f)
+    try {
+      const c = await loadSquare(url)
+      picked.current = true
+      setPhoto(c)
+      setPhotoFailed(false)
+    } catch {
+      setPhotoFailed(true)
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  }
+
   // The image is made as soon as its card settles, not on the tap: iPhones
   // refuse to open the share sheet if the tap has to wait for work first.
   useEffect(() => {
-    if (!assets) return
+    if (!cardAssets) return
     let live = true
     setFailed(false)
+    setFile(null)
     const t = setTimeout(async () => {
-      const f = await toFile(year, year.cards[cur], assets).catch(() => null)
+      const f = await toFile(year, year.cards[cur], cardAssets).catch(() => null)
       if (!live) return
       if (f) setFile({ card: cur, file: f })
       else setFailed(true)
     }, 250)
     return () => { live = false; clearTimeout(t) }
-  }, [assets, cur, year])
+  }, [cardAssets, cur, year])
 
   // Confetti for the title card, the last one.
   useEffect(() => {
@@ -135,10 +187,16 @@ export function PlayerYearDeck({ year, playerId }: { year: PlayerYear; playerId:
       <div ref={deck} className={deckStyles.deck}>
         {year.cards.map((c, i) => (
           <section key={c.kind} className={s.slide}>
-            <CardCanvas year={year} card={c} assets={assets} on={i === cur} />
+            <CardCanvas year={year} card={c} assets={i === last ? titleAssets : assets} on={i === cur} />
           </section>
         ))}
       </div>
+      {isOwn && cur === last && (
+        <label className={s.photo}>
+          {photoFailed ? 'Try another photo' : photo ? 'Change photo' : 'Add your photo'}
+          <input type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
+        </label>
+      )}
       <canvas ref={confetti} className={deckStyles.confetti} aria-hidden="true" />
 
       <nav className={deckStyles.nav} aria-label="Cards">

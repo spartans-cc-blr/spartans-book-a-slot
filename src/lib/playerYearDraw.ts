@@ -12,6 +12,7 @@ export interface CardAssets {
   display: string                  // Cinzel family name (next/font renames it)
   body: string                     // Rajdhani family name
   crest: CanvasImageSource | null
+  photo?: CanvasImageSource | null  // square; takes the crest's place on the title card
 }
 
 const INK = '#1b1512', CREAM = '#f8f4ee', WOOD = '#e0b071'
@@ -299,7 +300,7 @@ export function drawYearCard(ctx: Ctx, year: PlayerYear, c: YearCard, a: CardAss
   ctx.fillStyle = CREAM
   fitFont(ctx, year.name, 700, 62, a.body, W - 130)
   ctx.fillText(year.name, L, NAME_Y)
-  if (a.crest && c.kind !== 'title') ctx.drawImage(a.crest, R - 96, NAME_Y - 72, 96, 96)
+  if (a.crest && (c.kind !== 'title' || a.photo)) ctx.drawImage(a.crest, R - 96, NAME_Y - 72, 96, 96)
 
   const rowsTop = drawRows(ctx, a, c.rows, accent, p,
     c.kind === 'field' ? c.rows.map(([l]) => (l === 'Catches' ? FIELD_COLOURS.catches : l === 'Run-outs' ? FIELD_COLOURS.runOuts : FIELD_COLOURS.stumpings))
@@ -307,7 +308,16 @@ export function drawYearCard(ctx: Ctx, year: PlayerYear, c: YearCard, a: CardAss
 
   if (c.kind === 'title') {
     const s = ease(p / 0.4)
-    if (a.crest) {
+    if (a.photo) {
+      const r = 220 * (0.7 + 0.3 * s), cx = CARD_W / 2, cy = 582 + shift
+      ctx.globalAlpha = s
+      ctx.fillStyle = accent
+      ctx.beginPath(); ctx.arc(cx, cy, r + 14, 0, Math.PI * 2); ctx.fill()
+      ctx.save()
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip()
+      ctx.drawImage(a.photo, cx - r, cy - r, r * 2, r * 2)
+      ctx.restore()
+    } else if (a.crest) {
       const size = 400 * (0.7 + 0.3 * s)
       ctx.globalAlpha = s
       ctx.drawImage(a.crest, CARD_W / 2 - size / 2, 580 + shift - size / 2, size, size)

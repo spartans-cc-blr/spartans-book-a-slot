@@ -6,3 +6,5 @@
 .root nav .step { background: none; padding: 0 12px; }
 .root nav .share { background: #fbbf24; color: #1b1512; padding: 0 26px; }
 .root nav button:disabled { opacity: .4; }
+.photo { position: absolute; z-index: 6; top: calc(18px + env(safe-area-inset-top, 0px)); right: 12px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; background: #3a302b; font-size: 15px; font-weight: 700; cursor: pointer; }
+.photo:focus-within { outline: 3px solid #fbbf24; outline-offset: 3px; }

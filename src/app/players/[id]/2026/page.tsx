@@ -24,7 +24,7 @@ export default async function PlayerYearPage({ params }: { params: { id: string 
   if (user?.playerStatus === 'expelled') redirect('/')
   if (!UUID.test(params.id)) redirect('/players')
 
-  const { data: player } = await createServiceClient().from('players').select('id, name').eq('id', params.id).maybeSingle()
+  const { data: player } = await createServiceClient().from('players').select('id, name, photo_url').eq('id', params.id).maybeSingle()
   if (!player) redirect('/players')
 
   const year = await getPlayerYear(player)
@@ -37,5 +37,8 @@ export default async function PlayerYearPage({ params }: { params: { id: string 
       </main>
     )
   }
-  return <PlayerYearDeck year={year} playerId={player.id} />
+  // A player's own sign-in picture stands in when the Hub has none saved.
+  const isOwn = user?.playerId === player.id
+  const photoUrl = player.photo_url ?? (isOwn ? user?.image : null) ?? null
+  return <PlayerYearDeck year={year} playerId={player.id} photoUrl={photoUrl} isOwn={isOwn} />
 }

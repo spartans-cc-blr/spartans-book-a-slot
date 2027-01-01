@@ -28,7 +28,7 @@ Access is the same as the stats page: any signed-in, non-expelled member, for an
 | Bowling | One gold ball per wicket, one dot per dot ball | 3+ wickets, or 6+ dot balls. Under 3 wickets the dot balls lead |
 | Fielding | A pile of balls, one per dismissal | 1+ |
 | Teammates | One circle per teammate, closest for those played with most | Always |
-| Title | Crest, title and the year's totals | Always |
+| Title | The player's photo (or the crest), title and the year's totals | Always |
 
 Rows follow the same rule: strike rate shows from 110, average from 20, economy up to 7.5, and never on a tiny sample.
 
@@ -45,6 +45,12 @@ Confirmed 2026 bookings with a scorecard, practice games excluded, as on every s
 - The image is made when a card settles, **not on the tap**: iOS refuses to open the share sheet if the tap first waits for work.
 - The cards load Cinzel and Rajdhani themselves. A canvas needs the generated `next/font` family name, and the site's `--font-cinzel` / `--font-rajdhani` are overridden by `:root` in `globals.css` with plain names that aren't loaded.
 - Canvases carry their full text as an `aria-label`. Reduced motion shows finished cards, without confetti.
+
+### Photo
+
+The title card shows `players.photo_url` in place of the crest, in the shared image too. When built, 23 of the 80 players had one. On their own deck a player without one gets their Google sign-in picture, and **Add your photo / Change photo** lets them pick another from the phone. That pick is drawn on the device only: it is never uploaded or saved, so it lasts for that visit. With no photo, or one that fails to load, the crest stays.
+
+Saved photos are Google addresses ending in `=s96-c`. `photoSrc()` asks for 640 px and loads them through `/_next/image`, because a picture from another site would block the canvas from being exported.
 
 ## 5. File map
 
