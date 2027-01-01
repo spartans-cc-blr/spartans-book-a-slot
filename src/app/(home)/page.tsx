@@ -17,7 +17,7 @@ import { PushOnCard } from '@/components/home/PushOnCard'
 import { getPendingFeesForPlayer } from '@/lib/pendingPlayerFees'
 import { getAverageMatchFee } from '@/lib/finance'
 import { recommendTopUp } from '@/lib/walletTopUp'
-import { YearReviewBanner } from '@/components/records/YearReviewBanner'
+import { PlayerYearBanner, YearReviewBanner } from '@/components/records/YearReviewBanner'
 import { isReviewBannerLive } from '@/lib/yearReview'
 
 export const revalidate = 60
@@ -545,7 +545,12 @@ export default async function HomePage() {
             </div>
 
             {/* January 2027 only, then it disappears by itself (features/year-in-review.md) */}
-            {isReviewBannerLive() && <YearReviewBanner className="mb-5" />}
+            {isReviewBannerLive() && (
+              <div className="grid gap-3 mb-5 md:grid-cols-2">
+                <PlayerYearBanner playerId={player.playerId} />
+                <YearReviewBanner />
+              </div>
+            )}
 
             {/* Two columns on iPad landscape / desktop: overview left, fixtures right */}
             <div className="grid lg:grid-cols-12 gap-x-6 items-start">

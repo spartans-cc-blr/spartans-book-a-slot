@@ -1,0 +1,63 @@
+# Player 2026 Cards — `/players/[id]/2026`
+
+**Spartans Hub · Added: January 2027**
+
+---
+
+## 1. Overview
+
+One player's 2026 as a swipeable deck of up to eight cards, each of which can be shared as a picture to Instagram or WhatsApp. The individual counterpart of the club's `/records/2026` (`year-in-review.md`).
+
+**It must work for everyone, not only the table toppers.** A card, row or title appears only when it says something good. Nobody is ranked and no card compares players. Of the 80 players with a 2026 match, each gets at least three cards, including those who played once.
+
+Access is the same as the stats page: any signed-in, non-expelled member, for any player. Read-only: no API route, no migration.
+
+| Entry point | When |
+|---|---|
+| Blue "Your 2026" banner on Home, beside the club one | January 2027 only, IST (`isReviewBannerLive()`) |
+| The same banner on `/players/[id]/stats` | Always, if the player has 2026 matches |
+
+## 2. The cards — `buildPlayerYear()` in `src/lib/playerYearCore.ts`
+
+| Card | Drawing | Shown when |
+|---|---|---|
+| Matches | One ball per match, gold for a win | Always |
+| Weeks with a match | The 53 weeks, played ones lit | 4+ weeks |
+| The day to remember | Scoreboard of the best match by MVP points | Something to show: 10+ runs, a wicket, 6+ dot balls or a dismissal |
+| Runs | One bat per innings, as tall as the score | 10+ runs |
+| Bowling | One gold ball per wicket, one dot per dot ball | 3+ wickets, or 6+ dot balls. Under 3 wickets the dot balls lead |
+| Fielding | A pile of balls, one per dismissal | 1+ |
+| Teammates | One circle per teammate, closest for those played with most | Always |
+| Title | Crest, title and the year's totals | Always |
+
+Rows follow the same rule: strike rate shows from 110, average from 20, economy up to 7.5, and never on a tiny sample.
+
+**Titles** (`pickTitle()`): Run Machine, Six Hitter, Fast Scorer, Strike Bowler, Dot Ball Boss, Hard to Hit, Fast Gloves, Safe Hands, Complete Package, Lucky Charm, Early Riser, Ground Hopper, Ever Present. Each measure is divided by its own yardstick and the largest wins. If none reaches 1, the title is Ground Hopper (8+ grounds) or True Spartan. Several players can hold the same title.
+
+## 3. Data
+
+Confirmed 2026 bookings with a scorecard, practice games excluded, as on every stats page. Unlike the club deck this is **live**, so a scorecard correction reaches the cards. The match list and teams are cached for the whole club (`cachedStats`); the player's own rows are read per request. "Teammates" counts reconciled players only.
+
+## 4. Drawing and sharing
+
+- `drawYearCard()` (`src/lib/playerYearDraw.ts`) paints a 1080 × 1920 canvas. The deck and the shared PNG are the same drawing. Names and figures keep clear of the top and bottom 250 px, which Instagram covers.
+- **Share** opens the phone's share sheet with the image (`navigator.share` with a file). Where a browser can't share files only **Save image** shows. Instagram has no web link for posting, so the share sheet is the way in.
+- The image is made when a card settles, **not on the tap**: iOS refuses to open the share sheet if the tap first waits for work.
+- The cards load Cinzel and Rajdhani themselves. A canvas needs the generated `next/font` family name, and the site's `--font-cinzel` / `--font-rajdhani` are overridden by `:root` in `globals.css` with plain names that aren't loaded.
+- Canvases carry their full text as an `aria-label`. Reduced motion shows finished cards, without confetti.
+
+## 5. File map
+
+| File | Role |
+|---|---|
+| `src/lib/playerYearCore.ts` (+ `.test.ts`) | Which cards, rows and title; pure |
+| `src/lib/playerYear.ts` | The fetch, server-only |
+| `src/lib/playerYearDraw.ts` | Canvas drawing |
+| `src/app/players/[id]/2026/page.tsx` (+ `loading.tsx`) | Auth guard, empty state |
+| `src/components/players/PlayerYearDeck.tsx` (+ `.module.css`) | Deck, share and save |
+| `src/components/records/useCardDeck.ts` | Scroll-snap deck and confetti, shared with the club deck |
+| `src/components/records/YearReviewBanner.tsx` | `PlayerYearBanner` |
+
+---
+
+*Maintained by: Spartans CC BLR*

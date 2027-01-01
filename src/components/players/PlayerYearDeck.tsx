@@ -1,0 +1,158 @@
+'use client'
+// A player's 2026 as a swipeable deck. Each card is a canvas drawn by
+// playerYearDraw.ts, and sharing sends that same drawing as a PNG sized for an
+// Instagram story. See .claude/rules/features/player-year-in-review.md.
+
+import { useEffect, useRef, useState } from 'react'
+import { Cinzel, Rajdhani } from 'next/font/google'
+import { BackButton } from '@/components/ui/BackButton'
+import { throwConfetti, useCardDeck } from '@/components/records/useCardDeck'
+import { prefersReducedMotion } from '@/lib/motion'
+import type { PlayerYear, YearCard } from '@/lib/playerYearCore'
+import { CARD_H, CARD_W, TONES, cardText, drawYearCard, type CardAssets } from '@/lib/playerYearDraw'
+import deckStyles from '@/components/records/YearReviewDeck.module.css'
+import s from './PlayerYearDeck.module.css'
+
+// A canvas needs the real family names, which next/font generates, so the cards
+// load their own fonts instead of using the site's --font-* variables.
+const cinzel = Cinzel({ subsets: ['latin'], weight: '900', preload: false })
+const rajdhani = Rajdhani({ subsets: ['latin'], weight: ['600', '700'], preload: false })
+
+const ENTER_MS = 1900
+
+async function loadAssets(): Promise<CardAssets> {
+  const display = cinzel.style.fontFamily, body = rajdhani.style.fontFamily
+  const crest = new Image()
+  crest.src = '/icons/icon-512.png'
+  // A canvas draws with whatever is loaded right now, so wait for all three.
+  const [, , , ok] = await Promise.all([
+    document.fonts.load(`900 100px ${display}`, '0123').catch(() => null),
+    document.fonts.load(`600 40px ${body}`).catch(() => null),
+    document.fonts.load(`700 40px ${body}`).catch(() => null),
+    crest.decode().then(() => true, () => false),
+  ])
+  return { display, body, crest: ok ? crest : null }
+}
+
+function toFile(year: PlayerYear, card: YearCard, assets: CardAssets): Promise<File | null> {
+  const c = document.createElement('canvas')
+  c.width = CARD_W
+  c.height = CARD_H
+  const ctx = c.getContext('2d')
+  if (!ctx) return Promise.resolve(null)
+  drawYearCard(ctx, year, card, assets)
+  const slug = year.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'player'
+  return new Promise(done => c.toBlob(b => done(b && new File([b], `${slug}-2026-${card.kind}.png`, { type: 'image/png' })), 'image/png'))
+}
+
+function save(file: File) {
+  const url = URL.createObjectURL(file)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = file.name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+function CardCanvas({ year, card, assets, on }: { year: PlayerYear; card: YearCard; assets: CardAssets | null; on: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d')
+    if (!ctx || !assets) return
+    if (!on || prefersReducedMotion()) { drawYearCard(ctx, year, card, assets, on ? 1 : 0); return }
+    let raf = 0, start = 0
+    const step = (t: number) => {
+      start ||= t
+      const p = Math.min(1, (t - start) / ENTER_MS)
+      drawYearCard(ctx, year, card, assets, p)
+      if (p < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [year, card, assets, on])
+  return <canvas ref={ref} width={CARD_W} height={CARD_H} className={s.card} role="img" aria-label={cardText(card)} style={{ background: TONES[card.kind].bg }} />
+}
+
+export function PlayerYearDeck({ year, playerId }: { year: PlayerYear; playerId: string }) {
+  const last = year.cards.length - 1
+  const { deck, cur, go } = useCardDeck(last)
+  const [assets, setAssets] = useState<CardAssets | null>(null)
+  const [canShare, setCanShare] = useState(false)
+  const [file, setFile] = useState<{ card: number; file: File } | null>(null)
+  const [failed, setFailed] = useState(false)
+  const confetti = useRef<HTMLCanvasElement>(null)
+  const ready = file?.card === cur ? file.file : null
+
+  useEffect(() => {
+    loadAssets().then(setAssets)
+    try {
+      setCanShare(!!navigator.canShare?.({ files: [new File([''], 'x.png', { type: 'image/png' })] }))
+    } catch { /* no file sharing here: Save stays */ }
+  }, [])
+
+  // The image is made as soon as its card settles, not on the tap: iPhones
+  // refuse to open the share sheet if the tap has to wait for work first.
+  useEffect(() => {
+    if (!assets) return
+    let live = true
+    setFailed(false)
+    const t = setTimeout(async () => {
+      const f = await toFile(year, year.cards[cur], assets).catch(() => null)
+      if (!live) return
+      if (f) setFile({ card: cur, file: f })
+      else setFailed(true)
+    }, 250)
+    return () => { live = false; clearTimeout(t) }
+  }, [assets, cur, year])
+
+  // Confetti for the title card, the last one.
+  useEffect(() => {
+    if (!assets || cur !== last) return
+    let stop = () => {}
+    const t = setTimeout(() => { if (confetti.current) stop = throwConfetti(confetti.current) }, 700)
+    return () => { clearTimeout(t); stop() }
+  }, [assets, cur, last])
+
+  async function share() {
+    if (!ready) return
+    try {
+      await navigator.share({ files: [ready] })
+    } catch (err: any) {
+      // Closing the share sheet is not a failure; anything else falls back to a download.
+      if (err?.name !== 'AbortError') save(ready)
+    }
+  }
+
+  return (
+    <main className={`${deckStyles.root} ${s.root} ${rajdhani.className}`} aria-label={`${year.name}, 2026`}>
+      <div className={deckStyles.bars} aria-hidden="true">
+        {year.cards.map((c, i) => <i key={c.kind} className={i <= cur ? deckStyles.done : undefined} />)}
+      </div>
+      <div className={deckStyles.exit}><BackButton fallbackHref={`/players/${playerId}/stats`} fallbackLabel="Stats" /></div>
+
+      <div ref={deck} className={deckStyles.deck}>
+        {year.cards.map((c, i) => (
+          <section key={c.kind} className={s.slide}>
+            <CardCanvas year={year} card={c} assets={assets} on={i === cur} />
+          </section>
+        ))}
+      </div>
+      <canvas ref={confetti} className={deckStyles.confetti} aria-hidden="true" />
+
+      <nav className={deckStyles.nav} aria-label="Cards">
+        <button type="button" className={s.step} disabled={cur === 0} onClick={() => go(cur - 1)}>Back</button>
+        {failed
+          ? <span role="alert">Image failed. Swipe away and back.</span>
+          : <>
+              {canShare && <button type="button" className={s.share} disabled={!ready} onClick={share}>Share</button>}
+              <button type="button" className={canShare ? undefined : s.share} disabled={!ready} onClick={() => ready && save(ready)}>{canShare ? 'Save' : 'Save image'}</button>
+            </>}
+        {cur === last
+          ? <button type="button" className={s.step} onClick={() => go(0)}>Replay</button>
+          : <button type="button" className={s.step} onClick={() => go(cur + 1)}>Next</button>}
+      </nav>
+    </main>
+  )
+}
