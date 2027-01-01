@@ -1,0 +1,14 @@
+/* Adds to records/YearReviewDeck.module.css. See features/player-year-in-review.md. */
+.root { background: #1b1512; }
+.slide { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; padding: calc(62px + env(safe-area-inset-top, 0px)) 12px calc(78px + env(safe-area-inset-bottom, 0px)); }
+.card { display: block; aspect-ratio: 9 / 16; width: min(100%, calc((100dvh - 140px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 9 / 16)); border-radius: 20px; }
+.root nav button { min-height: 48px; padding: 0 18px; border-radius: 24px; background: #3a302b; color: #fff; font-weight: 700; }
+.root nav .step { background: none; padding: 0 12px; }
+.root nav .share { background: #fbbf24; color: #1b1512; padding: 0 26px; }
+.root nav button:disabled { opacity: .4; }
+.tools { position: absolute; z-index: 6; top: calc(18px + env(safe-area-inset-top, 0px)); right: 12px; display: flex; gap: 8px; }
+.photo, .format button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 22px; background: #3a302b; font-size: 15px; font-weight: 700; cursor: pointer; }
+.photo:focus-within { outline: 3px solid #fbbf24; outline-offset: 3px; }
+.format { display: flex; border-radius: 22px; background: #3a302b; }
+.format button[aria-pressed='true'] { background: #f8f4ee; color: #1b1512; }
+.root nav .share { min-width: 116px; }

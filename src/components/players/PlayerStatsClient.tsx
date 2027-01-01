@@ -38,6 +38,8 @@
 // click-to-filter) only ever apply client-side on top of the
 // already-fetched, server-filtered `matches` array.
 
+import { PlayerYearBanner } from '@/components/records/YearReviewBanner'
+import { PLAYER_YEAR } from '@/lib/playerYearCore'
 import { Expand } from '@/components/ui/Expand'
 import { useSlidingIndicator } from '@/lib/motion'
 import { CapBadge } from '@/components/leaderboard/CapIcon'
@@ -404,6 +406,9 @@ export function PlayerStatsClient({
       </div>
 
       <div className="px-5 md:px-8 lg:px-10 py-6 max-w-2xl">
+        {years.includes(PLAYER_YEAR) && (
+          <PlayerYearBanner playerId={player.id} name={isOwnStats ? undefined : player.name} className="mb-5" />
+        )}
         {/* Filters */}
         <div className="flex flex-col gap-2 mb-5">
           {/* Pitch Type — the top-most filter (moved here September 2026;

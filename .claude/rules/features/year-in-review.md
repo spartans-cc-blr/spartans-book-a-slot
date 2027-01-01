@@ -55,7 +55,8 @@ Known disagreement: the SSL 15.0 match on 4 Apr 2026 is a quarter-final in the H
 |---|---|
 | `src/lib/yearReview.ts` (+ `.test.ts`) | The cards, the banner date check, small formatters |
 | `src/app/records/2026/page.tsx` (+ `loading.tsx`) | Auth guard and deck |
-| `src/components/records/YearReviewDeck.tsx` (+ `.module.css`) | Deck, flash card, count-up, confetti |
+| `src/components/records/YearReviewDeck.tsx` (+ `.module.css`) | Deck, flash card, count-up |
+| `src/components/records/useCardDeck.ts` | Scroll-snap deck and confetti, shared with each player's own 2026 cards (`player-year-in-review.md`) |
 | `src/components/records/YearReviewArt.tsx` | SVG drawings |
 | `src/components/records/YearReviewBanner.tsx` | Link card used on Home and `/records` |
 
