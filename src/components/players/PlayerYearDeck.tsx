@@ -11,7 +11,7 @@ import { CREST_SRC } from '@/lib/crest'
 import { prefersReducedMotion } from '@/lib/motion'
 import type { PlayerYear, YearCard } from '@/lib/playerYearCore'
 import { CARD_H, CARD_W, ENTER_MS, SETTLED_MS, TONES, cardText, drawYearCard, type CardAssets } from '@/lib/playerYearDraw'
-import { CONFETTI_DELAY_MS, canMakeVideo, makeCardVideo } from '@/lib/playerYearVideo'
+import { CONFETTI_DELAY_MS, SOUND, canMakeVideo, makeCardVideo } from '@/lib/playerYearVideo'
 import deckStyles from '@/components/records/YearReviewDeck.module.css'
 import s from './PlayerYearDeck.module.css'
 
@@ -96,7 +96,8 @@ function save(file: File) {
 
 interface Made { card: number; format: Format; file: File }
 
-function CardCanvas({ year, card, assets, on }: { year: PlayerYear; card: YearCard; assets: CardAssets | null; on: boolean }) {
+// A change of `take` plays the card again from the start.
+function CardCanvas({ year, card, assets, on, take }: { year: PlayerYear; card: YearCard; assets: CardAssets | null; on: boolean; take: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const ctx = ref.current?.getContext('2d')
@@ -111,7 +112,7 @@ function CardCanvas({ year, card, assets, on }: { year: PlayerYear; card: YearCa
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [year, card, assets, on])
+  }, [year, card, assets, on, take])
   return <canvas ref={ref} width={CARD_W} height={CARD_H} className={s.card} role="img" aria-label={cardText(card)} style={{ background: TONES[card.kind].bg }} />
 }
 
@@ -132,6 +133,10 @@ export function PlayerYearDeck({ year, playerId, photoUrl, isOwn }: { year: Play
   const [failed, setFailed] = useState(false)
   const videos = useRef(new Map<YearCard, { assets: CardAssets; file: File }>())
   const confetti = useRef<HTMLCanvasElement>(null)
+  const audio = useRef<HTMLAudioElement>(null)
+  const [sound, setSound] = useState(false)
+  const soundOn = useRef(false)
+  const [take, setTake] = useState(0)
   const ready = made?.card === cur && made.format === format ? made.file : null
 
   useEffect(() => {
@@ -206,16 +211,47 @@ export function PlayerYearDeck({ year, playerId, photoUrl, isOwn }: { year: Play
     return () => { stop.abort(); clearTimeout(t) }
   }, [cardAssets, cur, year, format])
 
+  // The theme, in time with the card. Browsers allow sound only after a tap, and
+  // an iPhone only if that tap itself calls play(), so the button starts it.
+  function playTheme() {
+    const a = audio.current
+    if (!a) return
+    a.currentTime = 0
+    a.play().catch(err => {
+      // Swiping on interrupts a start; anything else means no sound here.
+      if (err?.name !== 'AbortError') { soundOn.current = false; setSound(false) }
+    })
+  }
+
+  function toggleSound() {
+    soundOn.current = !soundOn.current
+    setSound(soundOn.current)
+    if (!soundOn.current) { audio.current?.pause(); return }
+    playTheme()
+    setTake(n => n + 1)
+  }
+
+  // Each card starts the theme again with its own animation, so they stay together.
+  useEffect(() => { if (soundOn.current) playTheme() }, [cur])
+
+  useEffect(() => {
+    const a = audio.current
+    const onHide = () => { if (document.hidden) a?.pause() }
+    document.addEventListener('visibilitychange', onHide)
+    return () => { document.removeEventListener('visibilitychange', onHide); a?.pause() }
+  }, [])
+
   // Confetti for the title card, the last one.
   useEffect(() => {
     if (!assets || cur !== last) return
     let stop = () => {}
     const t = setTimeout(() => { if (confetti.current) stop = throwConfetti(confetti.current) }, CONFETTI_DELAY_MS)
     return () => { clearTimeout(t); stop() }
-  }, [assets, cur, last])
+  }, [assets, cur, last, take])
 
   async function share() {
     if (!ready) return
+    audio.current?.pause()   // the share sheet may play the video itself
     try {
       await navigator.share({ files: [ready] })
     } catch (err: any) {
@@ -234,14 +270,22 @@ export function PlayerYearDeck({ year, playerId, photoUrl, isOwn }: { year: Play
       <div ref={deck} className={deckStyles.deck}>
         {year.cards.map((c, i) => (
           <section key={c.kind} className={s.slide}>
-            <CardCanvas year={year} card={c} assets={i === last ? titleAssets : assets} on={i === cur} />
+            <CardCanvas year={year} card={c} assets={i === last ? titleAssets : assets} on={i === cur} take={i === cur ? take : 0} />
           </section>
         ))}
       </div>
+      <audio ref={audio} src={SOUND} preload="auto" />
       <div className={s.tools}>
+        <button type="button" className={s.sound} aria-pressed={sound} aria-label="Sound" onClick={toggleSound}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor" />
+            {sound ? <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18.3 6.2a8.5 8.5 0 0 1 0 11.6" /> : <path d="m16 9.5 5 5m0-5-5 5" />}
+          </svg>
+          {!(isOwn && cur === last) && <span>Sound</span>}
+        </button>
         {isOwn && cur === last && (
           <label className={s.photo}>
-            {photoFailed ? 'Try another' : photo ? 'Change photo' : 'Add photo'}
+            {photoFailed ? 'Try again' : photo ? 'New photo' : 'Add photo'}
             <input type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
           </label>
         )}

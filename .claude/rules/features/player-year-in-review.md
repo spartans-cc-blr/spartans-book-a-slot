@@ -53,7 +53,9 @@ The Video choice is hidden where the browser can't encode H.264. If encoding fai
 
 ### Sound
 
-Every video carries the same theme, `public/sounds/player-card.m4a`: a slow build, a crowd shouting "Spartans" twice, after the big hits at 2 and 6 s, echoing (the drums fade well down under each shout, so the name is easy to hear), and a blade ringing as the swords glint. `scripts/card-sound/make.py` synthesises all of it, so there is no copyright to clear; the crowd layers the free CMU Flite voices. Put a recording in `scripts/card-sound/shout.wav` and rerun the script to use a real voice. The file is already AAC and is copied into the MP4 as it is, because older iPhones can't encode audio. If it can't be fetched the video is silent. The deck itself plays no sound.
+Every video carries the same theme, `public/sounds/player-card.m4a`: a slow build, a crowd shouting "Spartans" twice, after the big hits at 2 and 6 s, echoing (the drums fade well down under each shout, so the name is easy to hear), and a blade ringing as the swords glint. `scripts/card-sound/make.py` synthesises all of it, so there is no copyright to clear; the crowd layers the free CMU Flite voices. Put a recording in `scripts/card-sound/shout.wav` and rerun the script to use a real voice. The file is already AAC and is copied into the MP4 as it is, because older iPhones can't encode audio. If it can't be fetched the video is silent.
+
+In the deck the theme plays once the player taps **Sound** (top right), because browsers block sound until a tap. That tap replays the current card, and every card after it starts the theme again with its animation. It stops when the page is hidden or Share opens. It is off on each visit, so nobody is surprised by it. It is an `<audio>` element rather than Web Audio, which an iPhone's silent switch mutes.
 
 The sound follows `GLINTS` in `src/lib/crest.ts`: change one and the other needs changing too.
 
@@ -68,7 +70,7 @@ The crest sits at the top right of every card, and large in the middle of the ti
 
 ### Photo
 
-The title card shows `players.photo_url` in place of the crest, in the shared file too. When built, 24 players had one saved, but 11 of those were placeholders (below). On their own deck a player without one gets their Google sign-in picture, and **Add photo / Change photo** lets them pick another from the phone. That pick is drawn on the device only: it is never uploaded or saved, so it lasts for that visit. With no photo, one that fails to load, or Google's letter-on-a-plain-colour placeholder (`isPlaceholder()`), the crest stays.
+The title card shows `players.photo_url` in place of the crest, in the shared file too. When built, 24 players had one saved, but 11 of those were placeholders (below). On their own deck a player without one gets their Google sign-in picture, and **Add photo / New photo** lets them pick another from the phone. That pick is drawn on the device only: it is never uploaded or saved, so it lasts for that visit. With no photo, one that fails to load, or Google's letter-on-a-plain-colour placeholder (`isPlaceholder()`), the crest stays.
 
 Saved photos are Google addresses ending in `=s96-c`. `photoSrc()` asks for 640 px and loads them through `/_next/image`, because a picture from another site would block the canvas from being exported.
 
