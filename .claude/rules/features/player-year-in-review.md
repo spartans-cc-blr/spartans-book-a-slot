@@ -53,7 +53,7 @@ The Video choice is hidden where the browser can't encode H.264. If encoding fai
 
 ### Logo
 
-The crest sits at the top right of every card, and large in the middle of the title card when there is no photo. Light runs along both swords twice (`drawCrest()`, `GLINTS`), then a small sparkle stays on each tip, which is what the picture shows. Drawing stops at `SETTLED_MS` to save battery. The blade outline (`BLADE`) is traced on `/icons/icon-512.png`: **retrace it if the logo changes.**
+The crest sits at the top right of every card, and large in the middle of the title card when there is no photo. Light runs along both swords twice (`drawCrest()`, `GLINTS` in `src/lib/crest.ts`, shared with the club deck), then a small sparkle stays on each tip, which is what the picture shows. Drawing stops at `SETTLED_MS` to save battery. The blade outline (`BLADE`) is traced on `/icons/icon-512.png`: **retrace it if the logo changes.**
 
 ### Fonts and accessibility
 
@@ -73,6 +73,7 @@ Saved photos are Google addresses ending in `=s96-c`. `photoSrc()` asks for 640 
 | `src/lib/playerYearCore.ts` (+ `.test.ts`) | Which cards, rows and title; pure |
 | `src/lib/playerYear.ts` | The fetch, server-only |
 | `src/lib/playerYearDraw.ts` | Canvas drawing |
+| `src/lib/crest.ts` | The crest with shining swords |
 | `src/lib/playerYearVideo.ts` | One card to an MP4 |
 | `src/lib/confetti.ts` | Confetti, shared by the screen, the video and the club deck |
 | `src/app/players/[id]/2026/page.tsx` (+ `loading.tsx`) | Auth guard, empty state |

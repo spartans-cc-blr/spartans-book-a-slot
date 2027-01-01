@@ -28,7 +28,9 @@
 .won .inner { transform: rotateY(180deg); }
 .face { position: absolute; inset: 0; border-radius: 22px; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; overflow: hidden; box-shadow: 0 18px 0 -6px #0003; }
 .front { background: #1b1512; color: #efe6d8; justify-content: center; gap: 10px; padding: 28px 24px; border: 3px solid #ffffff26; }
-.front img { width: 72px; margin-bottom: 8px; }
+.logo { position: relative; display: block; flex: none; aspect-ratio: 1; }
+.logo canvas { position: absolute; left: -12.5%; top: -12.5%; width: 125%; height: 125%; max-width: none; }
+.front .logo { width: 124px; margin-bottom: 4px; }
 .front .title { font-size: 23px; }
 .teaser .title { font-size: 30px; }
 .title { font-weight: 700; font-size: 19px; line-height: 1.2; }
@@ -51,7 +53,7 @@
 .rows span span { text-align: right; color: #57534e; }
 
 .cover { position: relative; text-align: center; display: grid; justify-items: center; gap: 12px; }
-.cover img { width: min(46vw, 26vh, 210px); }
+.cover .logo { width: min(66vw, 36vh, 320px); }
 .cover h1 { font-size: clamp(84px, 27vw, 170px); line-height: .9; font-weight: 900; color: #fbbf24; }
 .cover p { font-size: 22px; max-width: 24em; }
 .on .cover > * { animation: rise .7s backwards; }
@@ -90,5 +92,5 @@
 @keyframes grow { from { transform: scaleY(.05); } }
 .won .pop { animation: pop .6s .65s cubic-bezier(.3, 1.6, .5, 1) backwards; }
 
-@media (max-height: 560px) { .front img { display: none; } }
+@media (max-height: 560px) { .front .logo { display: none; } .cover { gap: 4px; } .cover .logo { width: 30vh; } .cover h1 { font-size: 24vh; } .cover p { font-size: 18px; } }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
