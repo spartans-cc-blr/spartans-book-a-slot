@@ -50,10 +50,11 @@ The form defaults the switch on for Fri–Mon and off for Tue–Thu. In the 2027
 
 ## 4. Wishes
 
-- **Push:** `cron-holiday-wishes.yml` (GitHub Actions only, no `vercel.json` entry) at 08:11 IST, again at 10:07 in case GitHub skips the first. Goes to everyone with push on, minus expelled players and anyone who muted `news_holiday`.
+- **Push:** `cron-holiday-wishes.yml` (GitHub Actions only, no `vercel.json` entry) hourly from 02:07 to 12:07 IST. The route does nothing before 8 AM IST, so the first run to arrive after that sends. Goes to everyone with push on, minus expelled players and anyone who muted `news_holiday`.
+- **Why so many attempts:** GitHub starts schedules hours late. On 1 Jan 2027 the two slots then in use (08:11 and 10:07) had not started by 10:30, and the New Year push was sent by starting the workflow by hand. An early slot that runs late still lands in the morning. This makes a morning send likely, not certain; if one is missed, run the workflow from the Actions tab.
 - **Once only:** each holiday is claimed through `push_claimed_at` before sending. A failure while building the audience releases the claim so the later run retries. Changing the date clears it.
 - **Pop-up:** `GlobalHolidayModal`, through `/api/modals/pending`, all day IST, once per player (`players.holiday_wishes_seen_date`). The admin's Preview uses the same dialog.
-- A push switched on after the 10:07 run is not sent. The pop-up works immediately.
+- A push switched on after the day's last run (due 12:07, often later) is not sent. The pop-up works immediately.
 - **Special dates** that are not holidays (New Year, say) use the same table with `affects_weekend` off: they carry a wish and never trigger R9. New Year 2027 was added straight to the live table, not in the migration.
 - **Seeded wishes start switched off**, so nothing goes out until the admin turns it on.
 
