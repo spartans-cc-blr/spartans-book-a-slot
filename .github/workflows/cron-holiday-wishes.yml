@@ -1,14 +1,16 @@
 name: Cron — holiday-wishes
 
 # Morning push for holidays the admin has switched on. The only trigger (no
-# vercel.json entry). The second slot covers GitHub skipping the first; each
-# holiday is claimed before sending, so running twice sends once.
+# vercel.json entry). GitHub often starts schedules hours late or skips them, so
+# this tries hourly from 02:07 to 12:07 IST. The route sends nothing before 8 AM
+# IST and claims each holiday before sending, so the first run after 8 sends and
+# the rest do nothing.
 # See .claude/rules/features/holidays.md.
 
 on:
   schedule:
-    - cron: '41 2 * * *'   # 08:11 IST
-    - cron: '37 4 * * *'   # 10:07 IST
+    - cron: '37 20-23 * * *'   # 02:07 to 05:07 IST
+    - cron: '37 0-6 * * *'     # 06:07 to 12:07 IST
   workflow_dispatch: {}
 
 jobs:

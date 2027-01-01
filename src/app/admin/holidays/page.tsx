@@ -167,7 +167,7 @@ export default function AdminHolidaysPage() {
             </button>
           </div>
           <p className={`text-xs mb-3 ${muted}`}>
-            The push goes out around 8 AM on the day, so switch it on before then. The pop-up shows once to each player who opens the Hub that day.
+            The push goes out in the morning, any time from 8 AM, so switch it on before then. The pop-up shows once to each player who opens the Hub that day.
           </p>
           {visible.length === 0 && <p className={`text-sm ${muted}`}>Nothing here yet.</p>}
           <ul className="space-y-3">

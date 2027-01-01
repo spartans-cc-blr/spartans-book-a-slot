@@ -325,7 +325,7 @@ Access here is genuinely mixed per-route rather than one role — see
 | `/api/cron/sync-player-status` | GET | `CRON_SECRET` bearer | Daily at 02:00 IST — recomputes every non-expelled player's `active`/`inactive` status from 42-day availability signal; see `features/gc-players.md` |
 | `/api/cron/availability-nudge` | GET | `CRON_SECRET` bearer | Sun–Wed at 20:45 IST — personalised push reminders for `nextLockWeekend` gaps; see `features/availability-nudge.md` |
 | `/api/cron/dues-reminder` | GET | `CRON_SECRET` bearer | Saturdays ~10:53 IST, GitHub Actions only: one push a week to players owing ₹100+; see `features/dues-reminders.md` |
-| `/api/cron/holiday-wishes` | GET | `CRON_SECRET` bearer | Daily ~08:11 IST, GitHub Actions only: today's holiday wishes push; see `features/holidays.md` |
+| `/api/cron/holiday-wishes` | GET | `CRON_SECRET` bearer | Hourly 02:07–12:07 IST, GitHub Actions only; sends nothing before 8 AM IST, then once: today's holiday wishes push; see `features/holidays.md` |
 | `/api/cron/reservation-expiry-reminders` | GET | `CRON_SECRET` bearer | Hourly, GitHub Actions only — no `vercel.json` entry, since Vercel Hobby rejects the whole deploy for any sub-daily cron — alerts every admin 24h/12h/1h before a `soft_block` reservation's `reserved_until` deadline, so they can nudge the organiser before the slot auto-expires; see `features/reservation-expiry-reminders.md` |
 
 > **GitHub Actions backstop (added 2026-07-16):** Vercel Hobby's own cron
