@@ -48,7 +48,7 @@ Confirmed 2026 bookings with a scorecard, practice games excluded, as on every s
 
 ### Photo
 
-The title card shows `players.photo_url` in place of the crest, in the shared image too. When built, 23 of the 80 players had one. On their own deck a player without one gets their Google sign-in picture, and **Add your photo / Change photo** lets them pick another from the phone. That pick is drawn on the device only: it is never uploaded or saved, so it lasts for that visit. With no photo, or one that fails to load, the crest stays.
+The title card shows `players.photo_url` in place of the crest, in the shared image too. When built, 24 players had one saved, but 11 of those were placeholders (below). On their own deck a player without one gets their Google sign-in picture, and **Add your photo / Change photo** lets them pick another from the phone. That pick is drawn on the device only: it is never uploaded or saved, so it lasts for that visit. With no photo, one that fails to load, or Google's letter-on-a-plain-colour placeholder (`isPlaceholder()`), the crest stays.
 
 Saved photos are Google addresses ending in `=s96-c`. `photoSrc()` asks for 640 px and loads them through `/_next/image`, because a picture from another site would block the canvas from being exported.
 

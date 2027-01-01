@@ -55,6 +55,17 @@ async function loadSquare(src: string): Promise<HTMLCanvasElement> {
   return c
 }
 
+// Google gives people without a picture a letter on a plain colour. The crest
+// looks better than that, so treat a picture that is nearly all one colour as none.
+function isPlaceholder(c: HTMLCanvasElement): boolean {
+  const px = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
+  let same = 0, n = 0
+  for (let i = 0; i < px.length; i += 4 * 37, n++) {
+    if (Math.abs(px[i] - px[0]) + Math.abs(px[i + 1] - px[1]) + Math.abs(px[i + 2] - px[2]) < 24) same++
+  }
+  return same / n > 0.9   // letters measure 0.95 and up, real pictures 0.8 and down
+}
+
 function toFile(year: PlayerYear, card: YearCard, assets: CardAssets): Promise<File | null> {
   const c = document.createElement('canvas')
   c.width = CARD_W
@@ -122,7 +133,7 @@ export function PlayerYearDeck({ year, playerId, photoUrl, isOwn }: { year: Play
   useEffect(() => {
     if (!photoUrl) return
     // No photo is fine: the title card keeps the crest.
-    loadSquare(photoSrc(photoUrl)).then(c => { if (!picked.current) setPhoto(c) }, () => {})
+    loadSquare(photoSrc(photoUrl)).then(c => { if (!picked.current && !isPlaceholder(c)) setPhoto(c) }, () => {})
   }, [photoUrl])
 
   // The player's own pick is drawn on this device and never uploaded.
