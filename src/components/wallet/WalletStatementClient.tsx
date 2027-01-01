@@ -22,6 +22,8 @@ import {
 import { WalletTypeTabs, type WalletTab } from '@/components/wallet/WalletTypeTabs'
 
 const MONTHS_SHOWN = 3
+const CREDIT = 'text-emerald-700 dark:text-emerald-400'
+const DEBIT = 'text-red-700 dark:text-red-400'
 
 type Transaction = {
   id: string
@@ -348,11 +350,11 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
     const balanceAfter = carry
     const delta = t.type === 'credit' ? Number(t.amount) : -Number(t.amount)
     carry = balanceAfter - delta
-    return { ...t, balanceAfter }
+    return { ...t, balanceAfter, balanceBefore: carry }
   })
 
   const totals = walletTotals(transactions)
-  const since = transactions.length > 0 ? monthLabel(istMonth(transactions[transactions.length - 1].created_at)) : null
+  const thisMonth = istMonth(new Date().toISOString())
   const months = groupByMonth(tab === 'all' ? rows : rows.filter(t => t.type === tab))
   const visibleMonths = months.slice(0, monthsShown)
   const hasOlder = months.length > visibleMonths.length
@@ -391,31 +393,6 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
           </div>
         )}
         </div>
-        {since && (
-          <>
-            {/* The worked-out figure, not a manual override, so this always adds up. */}
-            {openingBalance && (
-              <p className="font-rajdhani text-sm text-[#57534E] dark:text-zinc-400 mt-4 flex justify-between gap-3">
-                <span>Balance before {since}</span>
-                <span className="font-bold">{formatSigned(openingBalance.computed_amount)}</span>
-              </p>
-            )}
-            <div className="grid grid-cols-2 gap-2.5 mt-2">
-              <div className="rounded px-3 py-2.5 bg-emerald-50 dark:bg-emerald-950/40">
-                <p className="font-rajdhani text-xs font-bold tracking-wide uppercase text-[#78716C] dark:text-zinc-400">Credits since {since}</p>
-                <p className="font-rajdhani text-lg font-bold text-emerald-700 dark:text-emerald-400">{signedRupees(totals.credits)}</p>
-                {totals.payments !== totals.credits && (
-                  <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-400">{rupees(totals.payments)} paid in, rest refunds or transfers</p>
-                )}
-              </div>
-              <div className="rounded px-3 py-2.5 bg-red-50 dark:bg-red-950/40">
-                <p className="font-rajdhani text-xs font-bold tracking-wide uppercase text-[#78716C] dark:text-zinc-400">Debits since {since}</p>
-                <p className="font-rajdhani text-lg font-bold text-red-700 dark:text-red-400">{signedRupees(-totals.debits)}</p>
-              </div>
-            </div>
-            <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500 mt-2">Earlier balance + credits − debits = current balance</p>
-          </>
-        )}
       </div>
 
       {admin && showSponsor && (
@@ -518,12 +495,29 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
           const sub = walletTotals(g.rows)
           return (
           <section key={g.month} aria-label={monthLabel(g.month)}>
-          <div className="flex items-center justify-between gap-3 px-4 py-2 bg-parchment-2 dark:bg-ink-4 border-b border-[#E2DACE] dark:border-ink-5 font-rajdhani text-sm font-bold">
-            <h3 className="text-[#1C1917] dark:text-parchment">{monthLabel(g.month)}</h3>
-            <p className="flex gap-3">
-              {sub.credit_count > 0 && <span className="text-emerald-700 dark:text-emerald-400">{signedRupees(sub.credits)}</span>}
-              {sub.debit_count > 0 && <span className="text-red-700 dark:text-red-400">{signedRupees(-sub.debits)}</span>}
-            </p>
+          <div className="px-4 py-2 bg-parchment-2 dark:bg-ink-4 border-b border-[#E2DACE] dark:border-ink-5 font-rajdhani text-sm font-bold">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-[#1C1917] dark:text-parchment">{monthLabel(g.month)}</h3>
+              {tab !== 'all' && (
+                <p className={tab === 'credit' ? CREDIT : DEBIT}>{signedRupees(tab === 'credit' ? sub.credits : -sub.debits)}</p>
+              )}
+            </div>
+            {/* Start and end only make sense over every row, so not on a filtered tab. */}
+            {tab === 'all' && (
+              <dl className="grid grid-cols-4 gap-2 mt-1">
+                {[
+                  { label: 'Started at', value: formatSigned(g.rows[g.rows.length - 1].balanceBefore), tone: 'text-[#1C1917] dark:text-parchment' },
+                  { label: 'Added', value: rupees(sub.credits), tone: CREDIT },
+                  { label: 'Spent', value: rupees(sub.debits), tone: DEBIT },
+                  { label: g.month === thisMonth ? 'Now' : 'Ended at', value: formatSigned(g.rows[0].balanceAfter), tone: 'text-[#1C1917] dark:text-parchment' },
+                ].map(c => (
+                  <div key={c.label}>
+                    <dt className="text-xs font-medium text-[#57534E] dark:text-zinc-400">{c.label}</dt>
+                    <dd className={c.tone}>{c.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </div>
         {g.rows.map(t => {
           const detail = [matchLine(t.opponent_name, t.game_date), walletDetail(t)].filter(Boolean).join(' · ')
@@ -700,22 +694,21 @@ export function WalletStatementClient({ playerId, admin }: WalletStatementClient
             <div className="px-4 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-rajdhani text-sm font-bold text-[#57534E] dark:text-zinc-400">
-                  Brought Forward
-                  {openingBalance.is_override && (
-                    <span className="ml-2 font-rajdhani text-[10px] font-bold uppercase tracking-wide text-sky-500 border border-sky-300 dark:border-sky-800 rounded px-1.5 py-0.5">
-                      adjusted
-                    </span>
-                  )}
+                  Opening balance
                 </p>
-                <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-600">
-                  {openingBalance.is_override
-                    ? (openingBalance.note || 'Manually set by an admin')
-                    : 'Balance carried over from before this statement began'}
+                <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500">
+                  {admin ? 'Balance before the Hub ledger began' : 'Where your wallet history starts'}
                 </p>
+                {/* Display-only figure an admin typed in; it need not match the ledger. */}
+                {admin && openingBalance.is_override && (
+                  <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500">
+                    Set by hand: {formatSigned(openingBalance.amount)}{openingBalance.note ? ` · ${openingBalance.note}` : ''}
+                  </p>
+                )}
               </div>
               <div className="text-right flex-shrink-0 flex items-center gap-3">
                 <p className="font-rajdhani text-sm font-bold text-[#57534E] dark:text-zinc-400">
-                  {formatSigned(openingBalance.amount)}
+                  {formatSigned(openingBalance.computed_amount)}
                 </p>
                 {admin && playerId && (
                   <button onClick={() => openingEditing ? setOpeningEditing(false) : startOpeningEdit()}
