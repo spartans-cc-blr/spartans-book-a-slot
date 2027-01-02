@@ -827,6 +827,12 @@ re-sync, so there's no separate "un-flag" step needed here.
 > "twice a day, 3 requests max" low-rate reasoning above — a decision made
 > knowingly, not an oversight; manual `/admin/scorecard-backfill` runs were
 > paused instead, since those are the higher-confidence contributor.
+>
+> **Corrected 2 Jan 2027: request volume was not the cause.** The 429 carries
+> `x-render-routing: hibernate-rate-limited`: Render declining to wake the
+> sleeping free service for another server. See `commentary-upload.md` →
+> "Sleeping service". The warm-up ping has mostly failed since 18 Dec 2026,
+> so this cron syncs only when the service happens to wake.
 
 > **Changed (2026-09-27) — the eligible backlog is now processed
 > newest-match-first, not oldest-first.** The query's ordering had been

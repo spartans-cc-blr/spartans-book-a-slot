@@ -143,14 +143,22 @@ export async function POST(req: NextRequest) {
   }
   console.error(
     '[wrangler/commentary] microservice returned', res.status, detail,
-    `server=${res.headers.get('server') ?? '?'}`, `body=${rawText.slice(0, 200)}`,
+    `server=${res.headers.get('server') ?? '?'}`, `routing=${res.headers.get('x-render-routing') ?? '?'}`, `body=${rawText.slice(0, 200)}`,
   )
 
   // Say what actually went wrong where we can tell, instead of one catch-all.
-  if (res.status === 429) {
+  // A 429/503 that our app did not write (no `detail`) is Render refusing to wake the sleeping
+  // free service for another server (`x-render-routing: hibernate-*`, or a Cloudflare challenge
+  // page). Waiting or retrying from here never wakes it; a person opening it in a browser does,
+  // so hand the client the health page to open. The URL is not a secret (architecture.md §10).
+  if ((res.status === 429 || res.status === 503) && !detail) {
     return NextResponse.json(
-      { error: 'The analytics service is rate-limiting requests right now (HTTP 429). Wait a few minutes and try again.' },
-      { status: 429 },
+      {
+        error: 'The analytics service is asleep and has to be woken from your browser.',
+        service_asleep: true,
+        wake_url: `${microserviceUrl.replace(/\/+$/, '')}/health`,
+      },
+      { status: 503 },
     )
   }
   if (res.status === 401 || res.status === 403) {

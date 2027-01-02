@@ -14,13 +14,14 @@ interface SideState {
   checking:    boolean
   saving:      boolean
   error:       string
+  wakeUrl:     string | null // set when the analytics service is asleep: its page to open
   result:      CommentaryResult | null
   saveAnyway:  boolean
   savedAt:     string | null
 }
 
 const EMPTY: SideState = {
-  file: null, checking: false, saving: false, error: '', result: null, saveAnyway: false, savedAt: null,
+  file: null, checking: false, saving: false, error: '', wakeUrl: null, result: null, saveAnyway: false, savedAt: null,
 }
 
 function matchLabel(m: CommentaryMatchOption) {
@@ -30,6 +31,10 @@ function matchLabel(m: CommentaryMatchOption) {
 
 const STATUS_TEXT: Record<string, string> = {
   none: 'No commentary', partial: 'One innings', mismatch: 'Needs re-upload',
+}
+
+function wakeUrlOf(data: any): string | null {
+  return data?.service_asleep && typeof data.wake_url === 'string' ? data.wake_url : null
 }
 
 export function CommentaryClient({ matches, initialBookingId }: { matches: CommentaryMatchOption[]; initialBookingId?: string }) {
@@ -99,7 +104,7 @@ export function CommentaryClient({ matches, initialBookingId }: { matches: Comme
     patch(side, { ...EMPTY, file, checking: true })
     try {
       const { res, data } = await send(side, file, true, false)
-      if (!res.ok) patch(side, { checking: false, error: data?.error ?? 'Could not check this PDF' })
+      if (!res.ok) patch(side, { checking: false, error: data?.error ?? 'Could not check this PDF', wakeUrl: wakeUrlOf(data) })
       else patch(side, { checking: false, result: data as CommentaryResult })
     } catch {
       patch(side, { checking: false, error: 'Network error while checking the PDF' })
@@ -109,13 +114,13 @@ export function CommentaryClient({ matches, initialBookingId }: { matches: Comme
   async function handleSave(side: CommentarySide) {
     const s = sides[side]
     if (!s.file) return
-    patch(side, { saving: true, error: '' })
+    patch(side, { saving: true, error: '', wakeUrl: null })
     try {
       // Try the token from the check first (no re-upload); if it expired, resend the file once.
       let { res, data } = await send(side, s.result?.parse_token ? null : s.file, false, s.saveAnyway, s.result?.parse_token)
       if (res.status === 410 && data?.parse_expired) ({ res, data } = await send(side, s.file, false, s.saveAnyway))
       if (res.status === 422) patch(side, { saving: false, error: 'Checks failed, nothing saved. Tick “Save anyway” to keep it with the failures recorded.' })
-      else if (!res.ok) patch(side, { saving: false, error: data?.error ?? 'Save failed' })
+      else if (!res.ok) patch(side, { saving: false, error: data?.error ?? 'Save failed', wakeUrl: wakeUrlOf(data) })
       else patch(side, { saving: false, savedAt: new Date().toLocaleTimeString(), result: data as CommentaryResult })
     } catch {
       patch(side, { saving: false, error: 'Network error while saving' })
@@ -204,19 +209,21 @@ export function CommentaryClient({ matches, initialBookingId }: { matches: Comme
         <SideCard key={side} side={side} state={sides[side]} bookingKey={bookingId}
           onFile={f => handleFile(side, f)}
           onToggleAnyway={v => patch(side, { saveAnyway: v })}
-          onSave={() => handleSave(side)} />
+          onSave={() => handleSave(side)}
+          onRetry={() => sides[side].result ? handleSave(side) : handleFile(side, sides[side].file)} />
       ))}
     </div>
   )
 }
 
-function SideCard({ side, state, bookingKey, onFile, onToggleAnyway, onSave }: {
+function SideCard({ side, state, bookingKey, onFile, onToggleAnyway, onSave, onRetry }: {
   side: CommentarySide
   state: SideState
   bookingKey: string
   onFile: (f: File | null) => void
   onToggleAnyway: (v: boolean) => void
   onSave: () => void
+  onRetry: () => void
 }) {
   const r = state.result
   const errors = r?.issues.filter(i => i.level === 'error') ?? []
@@ -251,6 +258,24 @@ function SideCard({ side, state, bookingKey, onFile, onToggleAnyway, onSave }: {
       {state.checking && <p className="font-rajdhani text-xs text-[#78716C] dark:text-zinc-500">Checking… (the first request can take up to 30s)</p>}
       {state.error && (
         <p className="font-rajdhani text-xs px-3 py-2 rounded border bg-red-100 border-red-300 text-red-700 dark:bg-red-950/40 dark:border-red-800 dark:text-red-400">{state.error}</p>
+      )}
+      {state.wakeUrl && (
+        <div className="font-rajdhani text-xs text-[#57534E] dark:text-zinc-400 space-y-2">
+          <p>
+            Tap Wake service. A new tab opens and can take up to a minute. When it shows
+            {' '}<code>{'{"status":"ok"}'}</code>, come back here and tap Try again.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <a href={state.wakeUrl} target="_blank" rel="noopener noreferrer"
+              className="font-bold tracking-wide bg-crimson hover:bg-crimson-dark text-white px-4 py-2 rounded transition-colors">
+              Wake service
+            </a>
+            <button onClick={onRetry}
+              className="font-bold tracking-wide border border-[#D4C9B0] dark:border-ink-5 text-[#1C1917] dark:text-zinc-200 px-4 py-2 rounded">
+              Try again
+            </button>
+          </div>
+        </div>
       )}
 
       {r && (
