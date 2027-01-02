@@ -126,7 +126,16 @@ The page background sits on a full-width wrapper (`bg-parchment dark:bg-ink`) ar
 
 ## Clearer upstream errors (October 2026)
 
-`POST /api/wrangler/commentary` used to turn every unexplained microservice reply into "The analytics service failed to process this PDF", which hid whether it was a rate limit, a bad secret or a parser crash. It now reads the reply as text first (an edge-level Cloudflare 429 in front of Render is not JSON), logs the status, `server` header and first 200 characters of the body, and answers: **429** → "rate-limiting requests right now (HTTP 429). Wait a few minutes and try again." (returned as 429); **401/403** → "rejected this request (HTTP n)… secret may be misconfigured; tell an admin" (502); anything else → the old message plus "(HTTP n)". Upstream 4xx replies that carry a text `detail` are still shown as before.
+`POST /api/wrangler/commentary` used to turn every unexplained microservice reply into "The analytics service failed to process this PDF", which hid whether it was a rate limit, a bad secret or a parser crash. It now reads the reply as text first (an edge-level Cloudflare 429 in front of Render is not JSON), logs the status, `server` header and first 200 characters of the body, and answers: **429** → the wake-up prompt (see "Sleeping service" below); **401/403** → "rejected this request (HTTP n)… secret may be misconfigured; tell an admin" (502); anything else → the old message plus "(HTTP n)". Upstream 4xx replies that carry a text `detail` are still shown as before.
+
+
+## Sleeping service: wake it from the browser (January 2027)
+
+Render's free plan puts the microservice to sleep after 15 idle minutes, and its edge often refuses to wake it for another server. The reply is a 429 with `x-render-routing: hibernate-rate-limited`, or a Cloudflare "Just a moment" challenge page. It is not a limit on our request volume.
+
+- **Evidence:** the `cron-backfill-scorecards` warm-up ping got 200 almost every time until 18 Dec 2026, then 429 on most runs. A probe from GitHub Actions on 2 Jan 2027 was refused six times over 3.5 minutes, so waiting or retrying server-side does not work.
+- **What the page does:** a 429 or 503 with no JSON `detail` is returned as 503 `{ service_asleep: true, wake_url }`. The card shows **Wake service** (opens `/health` in a new tab, as an ordinary browser visit) and **Try again**, which repeats the check or save with the file already picked.
+- **Not fixed here:** the unattended scorecard fetch, `/admin/scorecard-backfill` and the match-card PDF upload call the same service and can fail the same way. Only a plan without sleep fixes those.
 
 
 ## Fewer microservice calls: parse token (October 2026)

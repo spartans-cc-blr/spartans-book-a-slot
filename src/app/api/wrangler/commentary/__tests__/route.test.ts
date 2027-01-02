@@ -168,11 +168,17 @@ describe('forwarding', () => {
     expect((await POST(request(good()))).status).toBe(504)
   })
 
-  it('says so plainly when the edge returns a non-JSON 429', async () => {
+  it('asks for a browser wake-up when the edge refuses to wake the service', async () => {
     fetchMock.mockResolvedValueOnce(new Response('Too Many Requests', { status: 429, headers: { server: 'cloudflare' } }))
     const res = await POST(request(good()))
-    expect(res.status).toBe(429)
-    expect((await res.json()).error).toMatch(/rate-limiting.*HTTP 429.*try again/i)
+    expect(res.status).toBe(503)
+    expect(await res.json()).toMatchObject({ service_asleep: true, wake_url: 'https://py.example.com/health' })
+
+    // A 429 our own app wrote is not a sleeping service.
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ detail: 'Slow down' }), { status: 429 }))
+    const own = await POST(request(good()))
+    expect(own.status).toBe(429)
+    expect(await own.json()).toEqual({ error: 'Slow down' })
   })
 
   it('names a rejected secret and includes the status in the generic failure', async () => {
