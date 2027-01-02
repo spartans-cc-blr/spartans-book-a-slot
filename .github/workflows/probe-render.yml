@@ -1,0 +1,22 @@
+name: Probe Render wake-up (temporary)
+on:
+  push:
+    branches: [claude/project-thread-d7wu89]
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - env:
+          U: ${{ vars.MICROSERVICE_URL }}
+        run: |
+          U="${U%/}"
+          for w in 0 15 30 45 60 60; do
+            sleep $w
+            echo "--- after ${w}s $(date -u +%T)"
+            curl -s --max-time 60 -D h -o b -w '%{http_code} %{time_total}s\n' "$U/health" | tee s || true
+            grep -iE '^(server|retry-after|x-render|rndr|cf-mitigated|content-type)' h || true
+            head -c 200 b; echo
+            grep -q '^200' s && break
+          done
